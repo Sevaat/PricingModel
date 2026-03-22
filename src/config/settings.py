@@ -62,3 +62,32 @@ TRAINING_CONFIG = {
     'min_samples_for_training': 100,
     'feature_lookback_days': 180  # Дней исторических данных для признаков
 }
+
+# Настройки модели
+MODEL_CONFIG = {
+    'default_model': 'random_forest',
+    'random_forest': {
+        'n_estimators': 100,
+        'max_depth': 10,
+        'random_state': 42,
+        'n_jobs': -1
+    },
+    'gradient_boosting': {
+        'n_estimators': 100,
+        'learning_rate': 0.1,
+        'max_depth': 5,
+        'random_state': 42
+    },
+    'xgboost': {
+        'n_estimators': 100,
+        'learning_rate': 0.1,
+        'max_depth': 5,
+        'random_state': 42
+    },
+    'lightgbm': {
+        'n_estimators': 100,
+        'learning_rate': 0.1,
+        'max_depth': 5,
+        'random_state': 42
+    }
+}
