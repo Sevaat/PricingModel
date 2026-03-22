@@ -91,3 +91,11 @@ MODEL_CONFIG = {
         'random_state': 42
     }
 }
+
+# Параметры мониторинга
+MONITORING_CONFIG = {
+    'accuracy_threshold': 0.85,  # Минимальный R²
+    'mape_threshold': 10.0,       # Максимальная MAPE в %
+    'drift_check_interval_hours': 24,
+    'performance_lookback_days': 30
+}
