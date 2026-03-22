@@ -53,3 +53,12 @@ LOGGING_CONFIG = {
         'level': 'INFO',
     }
 }
+
+# Параметры обучения
+TRAINING_CONFIG = {
+    'test_size': 0.2,
+    'validation_splits': 5,
+    'retraining_interval_hours': 24,
+    'min_samples_for_training': 100,
+    'feature_lookback_days': 180  # Дней исторических данных для признаков
+}
