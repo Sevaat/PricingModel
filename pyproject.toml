@@ -11,6 +11,8 @@ python-dotenv = "^1.2.2"
 pandas = "^3.0.1"
 psycopg2-binary = "^2.9.11"
 sqlalchemy = "^2.0.48"
+types-psycopg2 = "^2.9.21.20260223"
+pandas-stubs = "^3.0.0.260204"
 
 [tool.poetry.group.lint.dependencies]
 flake8 = "^7.3.0"
