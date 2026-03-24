@@ -1,12 +1,12 @@
 import sys
 from pathlib import Path
 
-# Добавление src в путь
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
+from src.config.settings import LOGGING_CONFIG
 from src.database.db_manager import DatabaseManager
 from src.utils.logger import setup_logging
-from src.config.settings import LOGGING_CONFIG
+
+# Добавление src в путь
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
 def main():

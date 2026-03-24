@@ -1,19 +1,16 @@
-import pytest
-import pandas as pd
-import numpy as np
 import pickle
-from unittest.mock import patch, MagicMock
-
-# Импорт тестируемого модуля
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
+import numpy as np
+import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.preprocessing import StandardScaler
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
 from src.models.price_predictor import PricePredictor
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 
 class TestPricePredictor:
@@ -39,25 +36,25 @@ class TestPricePredictor:
         """Тест обучения модели"""
         predictor = PricePredictor(mock_db_manager)
 
-        with patch.object(predictor, '_save_model'):
-            metrics = predictor.train(sample_features, model_type='random_forest')
+        with patch.object(predictor, "_save_model"):
+            metrics = predictor.train(sample_features, model_type="random_forest")
 
         assert predictor.model is not None
-        assert 'mae' in metrics
-        assert 'rmse' in metrics
-        assert 'r2' in metrics
+        assert "mae" in metrics
+        assert "rmse" in metrics
+        assert "r2" in metrics
 
     def test_save_model(self, mock_db_manager, sample_features, sample_model_metrics):
         """Тест сохранения модели"""
         predictor = PricePredictor(mock_db_manager)
 
-        with patch.object(predictor, '_save_model') as mock_save:
+        with patch.object(predictor, "_save_model") as mock_save:
             metrics = predictor.train(sample_features)
             mock_save.assert_called_once()
 
-            assert 'mae' in metrics
-            assert 'rmse' in metrics
-            assert 'r2' in metrics
+            assert "mae" in metrics
+            assert "rmse" in metrics
+            assert "r2" in metrics
 
     def test_load_model(self, mock_db_manager):
         """Тест загрузки модели"""
@@ -71,26 +68,24 @@ class TestPricePredictor:
 
         # Создаем компоненты в новом формате
         model_components = {
-            'model': real_model,
-            'scaler': StandardScaler(),  # Теперь импортирован
-            'feature_columns': ['feature1', 'feature2'],
-            'label_encoders': {}
+            "model": real_model,
+            "scaler": StandardScaler(),  # Теперь импортирован
+            "feature_columns": ["feature1", "feature2"],
+            "label_encoders": {},
         }
 
         # Сериализуем
         model_blob = pickle.dumps(model_components)
 
         # Создаем DataFrame с данными модели
-        mock_df = pd.DataFrame({
-            'model_blob': [model_blob]
-        })
+        mock_df = pd.DataFrame({"model_blob": [model_blob]})
 
         # Мокируем запрос к БД
         mock_db_manager.execute_query.return_value = mock_df
 
         # Загружаем модель
         result = predictor.load_model(model_id=1)
-        assert result == True
+        assert result
         assert predictor.model is not None
         assert isinstance(predictor.model, RandomForestRegressor)
 
@@ -98,13 +93,13 @@ class TestPricePredictor:
         """Тест прогнозирования"""
         predictor = PricePredictor(mock_db_manager)
 
-        with patch.object(predictor, '_save_model'):
-            predictor.train(sample_features, model_type='random_forest')
+        with patch.object(predictor, "_save_model"):
+            predictor.train(sample_features, model_type="random_forest")
 
         # Создаем копию данных для прогноза
         features_for_pred = sample_features.copy()
-        if 'target_price' in features_for_pred.columns:
-            features_for_pred = features_for_pred.drop('target_price', axis=1)
+        if "target_price" in features_for_pred.columns:
+            features_for_pred = features_for_pred.drop("target_price", axis=1)
 
         # Делаем прогноз
         predictions = predictor.predict(features_for_pred)
@@ -122,7 +117,7 @@ class TestPricePredictor:
 
         metrics = predictor._calculate_metrics(y_true, y_pred)
 
-        assert 'mae' in metrics
-        assert 'rmse' in metrics
-        assert 'r2' in metrics
-        assert 'mape' in metrics
+        assert "mae" in metrics
+        assert "rmse" in metrics
+        assert "r2" in metrics
+        assert "mape" in metrics

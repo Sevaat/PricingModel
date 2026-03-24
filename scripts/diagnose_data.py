@@ -1,10 +1,10 @@
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
 from src.database.db_manager import DatabaseManager
-from datetime import datetime, timedelta
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
 def diagnose():
@@ -17,8 +17,8 @@ def diagnose():
     # 1. Проверка общей структуры таблицы
     print("\n1. Структура таблицы raw_data:")
     query = """
-    SELECT column_name, data_type 
-    FROM information_schema.columns 
+    SELECT column_name, data_type
+    FROM information_schema.columns
     WHERE table_name = 'raw_data'
     """
     result = db_manager.execute_query(query)
@@ -39,7 +39,7 @@ def diagnose():
     # 4. Проверка наличия NULL значений
     print("\n4. NULL значения в важных полях:")
     query = """
-    SELECT 
+    SELECT
         COUNT(*) as total,
         COUNT(CASE WHEN price IS NULL THEN 1 END) as null_price,
         COUNT(CASE WHEN count IS NULL THEN 1 END) as null_count,
@@ -61,7 +61,7 @@ def diagnose():
     # 5. Диапазон дат
     print("\n5. Диапазон дат:")
     query = """
-    SELECT 
+    SELECT
         MIN(record_date) as min_date,
         MAX(record_date) as max_date,
         MIN(DATE(record_date)) as min_date_only,
@@ -79,12 +79,12 @@ def diagnose():
     # 6. Уникальные значения company и product
     print("\n6. Уникальные значения:")
     query = """
-    SELECT 
+    SELECT
         COUNT(DISTINCT company) as unique_companies,
         COUNT(DISTINCT product) as unique_products,
         COUNT(DISTINCT CONCAT(company, product)) as unique_combinations
     FROM raw_data
-    WHERE company IS NOT NULL AND company != '' 
+    WHERE company IS NOT NULL AND company != ''
       AND product IS NOT NULL AND product != ''
     """
     result = db_manager.execute_query(query)
@@ -97,13 +97,13 @@ def diagnose():
     # 7. Проверка агрегации по дням
     print("\n7. Агрегация по дням:")
     query = """
-    SELECT 
+    SELECT
         DATE(record_date) as date,
         COUNT(*) as records_per_day,
         COUNT(DISTINCT company) as companies_per_day,
         COUNT(DISTINCT product) as products_per_day
     FROM raw_data
-    WHERE company IS NOT NULL AND company != '' 
+    WHERE company IS NOT NULL AND company != ''
       AND product IS NOT NULL AND product != ''
       AND price IS NOT NULL
       AND count IS NOT NULL
@@ -119,13 +119,13 @@ def diagnose():
     end_date = datetime.now()
     start_date = end_date - timedelta(days=180)
     query = f"""
-    SELECT 
+    SELECT
         COUNT(*) as total_in_range,
         COUNT(DISTINCT DATE(record_date)) as days_in_range
     FROM raw_data
-    WHERE DATE(record_date) BETWEEN '{start_date.strftime('%Y-%m-%d')}' 
+    WHERE DATE(record_date) BETWEEN '{start_date.strftime('%Y-%m-%d')}'
         AND '{end_date.strftime('%Y-%m-%d')}'
-      AND company IS NOT NULL AND company != '' 
+      AND company IS NOT NULL AND company != ''
       AND product IS NOT NULL AND product != ''
     """
     result = db_manager.execute_query(query)

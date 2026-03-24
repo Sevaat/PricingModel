@@ -1,14 +1,15 @@
-from sqlalchemy import Column, Integer, Float, String, DateTime, Boolean, JSON, ForeignKey, Text, LargeBinary
-from sqlalchemy.orm import declarative_base
-from sqlalchemy.sql import func
 from datetime import datetime
+
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
 
 
 class RawData(Base):
     """Модель для сырых данных"""
-    __tablename__ = 'raw_data'
+
+    __tablename__ = "raw_data"
 
     id = Column(Integer, primary_key=True)
     price = Column(Float, nullable=False)
@@ -17,13 +18,14 @@ class RawData(Base):
     company = Column(String(255))
     product = Column(String(255))
     record_date = Column(DateTime, default=datetime.now)
-    data_source = Column(String(50), default='csv')
+    data_source = Column(String(50), default="csv")
     created_at = Column(DateTime, default=datetime.now)
 
 
 class Features(Base):
     """Модель для признаков"""
-    __tablename__ = 'features'
+
+    __tablename__ = "features"
 
     id = Column(Integer, primary_key=True)
     date = Column(DateTime, nullable=False)
@@ -51,7 +53,8 @@ class Features(Base):
 
 class Model(Base):
     """Модель для сохраненных ML моделей"""
-    __tablename__ = 'models'
+
+    __tablename__ = "models"
 
     id = Column(Integer, primary_key=True)
     model_name = Column(String(100))
@@ -69,10 +72,11 @@ class Model(Base):
 
 class Prediction(Base):
     """Модель для прогнозов"""
-    __tablename__ = 'predictions'
+
+    __tablename__ = "predictions"
 
     id = Column(Integer, primary_key=True)
-    model_id = Column(Integer, ForeignKey('models.id'))
+    model_id = Column(Integer, ForeignKey("models.id"))
     company = Column(String(255))
     product = Column(String(255))
     predicted_price = Column(Float)
@@ -85,10 +89,11 @@ class Prediction(Base):
 
 class ModelPerformanceLog(Base):
     """Модель для логов производительности"""
-    __tablename__ = 'model_performance_logs'
+
+    __tablename__ = "model_performance_logs"
 
     id = Column(Integer, primary_key=True)
-    model_id = Column(Integer, ForeignKey('models.id'))
+    model_id = Column(Integer, ForeignKey("models.id"))
     check_date = Column(DateTime, default=datetime.now)
     mae = Column(Float)
     rmse = Column(Float)

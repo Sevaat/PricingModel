@@ -1,9 +1,8 @@
-import pytest
-import pandas as pd
-import numpy as np
 import json
-from unittest.mock import Mock, patch, call
 from datetime import datetime, timedelta
+
+import numpy as np
+import pandas as pd
 
 from src.models.model_manager import ModelManager
 
@@ -21,22 +20,24 @@ class TestModelManager:
         manager = ModelManager(mock_db_manager)
 
         # Создаем тестовые данные активной модели
-        active_model = pd.DataFrame({
-            'id': [1],
-            'model_name': ['random_forest_price_predictor'],
-            'model_type': ['random_forest'],
-            'model_metrics': [json.dumps({'mae': 5.23, 'r2': 0.85})],
-            'training_date': [datetime.now()]
-        })
+        active_model = pd.DataFrame(
+            {
+                "id": [1],
+                "model_name": ["random_forest_price_predictor"],
+                "model_type": ["random_forest"],
+                "model_metrics": [json.dumps({"mae": 5.23, "r2": 0.85})],
+                "training_date": [datetime.now()],
+            }
+        )
 
         mock_db_manager.execute_query.return_value = active_model
 
         result = manager.get_active_model()
 
         assert result is not None
-        assert result['id'] == 1
-        assert result['model_name'] == 'random_forest_price_predictor'
-        assert result['model_type'] == 'random_forest'
+        assert result["id"] == 1
+        assert result["model_name"] == "random_forest_price_predictor"
+        assert result["model_type"] == "random_forest"
 
         # Проверяем, что запрос был выполнен
         mock_db_manager.execute_query.assert_called_once()
@@ -57,23 +58,25 @@ class TestModelManager:
         manager = ModelManager(mock_db_manager)
 
         # Создаем тестовые данные
-        history_df = pd.DataFrame({
-            'id': [1, 2, 3],
-            'model_name': ['model1', 'model2', 'model3'],
-            'model_type': ['random_forest', 'gradient_boosting', 'xgboost'],
-            'model_metrics': [json.dumps({}) for _ in range(3)],
-            'training_date': [datetime.now() - timedelta(days=i) for i in range(3)],
-            'is_active': [True, False, False]
-        })
+        history_df = pd.DataFrame(
+            {
+                "id": [1, 2, 3],
+                "model_name": ["model1", "model2", "model3"],
+                "model_type": ["random_forest", "gradient_boosting", "xgboost"],
+                "model_metrics": [json.dumps({}) for _ in range(3)],
+                "training_date": [datetime.now() - timedelta(days=i) for i in range(3)],
+                "is_active": [True, False, False],
+            }
+        )
 
         mock_db_manager.execute_query.return_value = history_df
 
-        result = manager.get_model_history(model_type='random_forest', limit=5)
+        result = manager.get_model_history(model_type="random_forest", limit=5)
 
         assert not result.empty
         assert len(result) == 3
-        assert 'model_name' in result.columns
-        assert 'model_type' in result.columns
+        assert "model_name" in result.columns
+        assert "model_type" in result.columns
 
         # Проверяем, что запрос содержит фильтр по типу
         call_args = mock_db_manager.execute_query.call_args[0][0]
@@ -85,21 +88,25 @@ class TestModelManager:
         manager = ModelManager(mock_db_manager)
 
         # Создаем тестовые данные для двух моделей
-        model1_data = pd.DataFrame({
-            'id': [1],
-            'model_name': ['model_1'],
-            'model_type': ['random_forest'],
-            'model_metrics': [json.dumps({'mae': 5.2, 'rmse': 7.8, 'r2': 0.85, 'mape': 8.5})],
-            'training_date': [datetime.now()]
-        })
+        model1_data = pd.DataFrame(
+            {
+                "id": [1],
+                "model_name": ["model_1"],
+                "model_type": ["random_forest"],
+                "model_metrics": [json.dumps({"mae": 5.2, "rmse": 7.8, "r2": 0.85, "mape": 8.5})],
+                "training_date": [datetime.now()],
+            }
+        )
 
-        model2_data = pd.DataFrame({
-            'id': [2],
-            'model_name': ['model_2'],
-            'model_type': ['gradient_boosting'],
-            'model_metrics': [json.dumps({'mae': 4.9, 'rmse': 7.2, 'r2': 0.88, 'mape': 7.8})],
-            'training_date': [datetime.now()]
-        })
+        model2_data = pd.DataFrame(
+            {
+                "id": [2],
+                "model_name": ["model_2"],
+                "model_type": ["gradient_boosting"],
+                "model_metrics": [json.dumps({"mae": 4.9, "rmse": 7.2, "r2": 0.88, "mape": 7.8})],
+                "training_date": [datetime.now()],
+            }
+        )
 
         # Мокируем execute_query для возврата разных данных
         mock_db_manager.execute_query.side_effect = [model1_data, model2_data]
@@ -108,15 +115,15 @@ class TestModelManager:
 
         assert not result.empty
         assert len(result) == 2
-        assert 'model_id' in result.columns
-        assert 'mae' in result.columns
-        assert 'r2' in result.columns
+        assert "model_id" in result.columns
+        assert "mae" in result.columns
+        assert "r2" in result.columns
 
         # Проверяем значения
-        assert result.iloc[0]['model_id'] == 1
-        assert result.iloc[1]['model_id'] == 2
-        assert result.iloc[0]['r2'] == 0.85
-        assert result.iloc[1]['r2'] == 0.88
+        assert result.iloc[0]["model_id"] == 1
+        assert result.iloc[1]["model_id"] == 2
+        assert result.iloc[0]["r2"] == 0.85
+        assert result.iloc[1]["r2"] == 0.88
 
     def test_activate_model(self, mock_db_manager):
         """Тест активации модели"""
@@ -172,14 +179,16 @@ class TestModelManager:
         manager = ModelManager(mock_db_manager)
 
         # Создаем тестовые данные
-        trend_df = pd.DataFrame({
-            'check_date': pd.date_range(start='2024-01-01', periods=10, freq='D'),
-            'mae': np.random.uniform(4, 6, 10),
-            'rmse': np.random.uniform(6, 8, 10),
-            'r2_score': np.random.uniform(0.8, 0.9, 10),
-            'mape': np.random.uniform(7, 9, 10),
-            'predictions_count': np.random.randint(10, 50, 10)
-        })
+        trend_df = pd.DataFrame(
+            {
+                "check_date": pd.date_range(start="2024-01-01", periods=10, freq="D"),
+                "mae": np.random.uniform(4, 6, 10),
+                "rmse": np.random.uniform(6, 8, 10),
+                "r2_score": np.random.uniform(0.8, 0.9, 10),
+                "mape": np.random.uniform(7, 9, 10),
+                "predictions_count": np.random.randint(10, 50, 10),
+            }
+        )
 
         mock_db_manager.execute_query.return_value = trend_df
 
@@ -187,9 +196,9 @@ class TestModelManager:
 
         assert not result.empty
         assert len(result) == 10
-        assert 'check_date' in result.columns
-        assert 'mae' in result.columns
-        assert 'r2_score' in result.columns
+        assert "check_date" in result.columns
+        assert "mae" in result.columns
+        assert "r2_score" in result.columns
 
         # Проверяем, что запрос содержит фильтр по model_id
         call_args = mock_db_manager.execute_query.call_args[0][0]
@@ -201,22 +210,24 @@ class TestModelManager:
         manager = ModelManager(mock_db_manager)
 
         # Создаем тестовые данные
-        best_model = pd.DataFrame({
-            'id': [3],
-            'model_name': ['best_model'],
-            'model_type': ['xgboost'],
-            'model_metrics': [json.dumps({'mae': 4.5, 'rmse': 6.8, 'r2': 0.92, 'mape': 7.2})],
-            'training_date': [datetime.now()]
-        })
+        best_model = pd.DataFrame(
+            {
+                "id": [3],
+                "model_name": ["best_model"],
+                "model_type": ["xgboost"],
+                "model_metrics": [json.dumps({"mae": 4.5, "rmse": 6.8, "r2": 0.92, "mape": 7.2})],
+                "training_date": [datetime.now()],
+            }
+        )
 
         mock_db_manager.execute_query.return_value = best_model
 
-        result = manager.get_best_model_by_metric(metric='r2')
+        result = manager.get_best_model_by_metric(metric="r2")
 
         assert result is not None
-        assert result['id'] == 3
-        assert result['model_name'] == 'best_model'
-        assert result['model_type'] == 'xgboost'
+        assert result["id"] == 3
+        assert result["model_name"] == "best_model"
+        assert result["model_type"] == "xgboost"
 
         # Проверяем, что запрос сортирует по r2
         call_args = mock_db_manager.execute_query.call_args[0][0]
@@ -237,7 +248,7 @@ class TestModelManager:
         manager = ModelManager(mock_db_manager)
 
         # Создаем тестовые данные с ID удаленных моделей
-        deleted_ids = pd.DataFrame({'id': [1, 2, 3]})
+        deleted_ids = pd.DataFrame({"id": [1, 2, 3]})
         mock_db_manager.execute_query.return_value = deleted_ids
 
         deleted_count = manager.delete_old_models(days_old=180)
@@ -282,78 +293,86 @@ class TestModelManager:
         assert second_call_args[0][1] == (5,)
 
         # Шаг 2: Настраиваем мок для execute_query, чтобы он возвращал DataFrame
-        active_model_df = pd.DataFrame({
-            'id': [5],
-            'model_name': ['test_model'],
-            'model_type': ['random_forest'],
-            'model_metrics': [json.dumps({'r2': 0.85, 'mae': 10.5, 'rmse': 15.2})],
-            'training_date': [datetime.now()]
-        })
+        active_model_df = pd.DataFrame(
+            {
+                "id": [5],
+                "model_name": ["test_model"],
+                "model_type": ["random_forest"],
+                "model_metrics": [json.dumps({"r2": 0.85, "mae": 10.5, "rmse": 15.2})],
+                "training_date": [datetime.now()],
+            }
+        )
         mock_db_manager.execute_query.return_value = active_model_df
 
         # Получаем активную модель
         result = manager.get_active_model()
         assert result is not None
         assert isinstance(result, dict)  # Метод возвращает словарь
-        assert result['id'] == 5
-        assert result['model_name'] == 'test_model'
-        assert result['model_type'] == 'random_forest'
+        assert result["id"] == 5
+        assert result["model_name"] == "test_model"
+        assert result["model_type"] == "random_forest"
 
         # Проверяем метрики
-        metrics = result['model_metrics']
+        metrics = result["model_metrics"]
         assert isinstance(metrics, dict)
-        assert metrics['r2'] == 0.85
-        assert metrics['mae'] == 10.5
-        assert metrics['rmse'] == 15.2
+        assert metrics["r2"] == 0.85
+        assert metrics["mae"] == 10.5
+        assert metrics["rmse"] == 15.2
 
     def test_compare_models_with_different_metrics(self, mock_db_manager):
         """Тест сравнения моделей с разными метриками"""
         manager = ModelManager(mock_db_manager)
 
         # Модель с высоким R2
-        model_high_r2 = pd.DataFrame({
-            'id': [1],
-            'model_name': ['high_r2_model'],
-            'model_type': ['xgboost'],
-            'model_metrics': [json.dumps({'mae': 4.2, 'rmse': 6.5, 'r2': 0.91, 'mape': 7.1})],
-            'training_date': [datetime.now()]
-        })
+        model_high_r2 = pd.DataFrame(
+            {
+                "id": [1],
+                "model_name": ["high_r2_model"],
+                "model_type": ["xgboost"],
+                "model_metrics": [json.dumps({"mae": 4.2, "rmse": 6.5, "r2": 0.91, "mape": 7.1})],
+                "training_date": [datetime.now()],
+            }
+        )
 
         # Модель с низким R2
-        model_low_r2 = pd.DataFrame({
-            'id': [2],
-            'model_name': ['low_r2_model'],
-            'model_type': ['linear_regression'],
-            'model_metrics': [json.dumps({'mae': 8.5, 'rmse': 12.3, 'r2': 0.65, 'mape': 14.2})],
-            'training_date': [datetime.now()]
-        })
+        model_low_r2 = pd.DataFrame(
+            {
+                "id": [2],
+                "model_name": ["low_r2_model"],
+                "model_type": ["linear_regression"],
+                "model_metrics": [json.dumps({"mae": 8.5, "rmse": 12.3, "r2": 0.65, "mape": 14.2})],
+                "training_date": [datetime.now()],
+            }
+        )
 
         mock_db_manager.execute_query.side_effect = [model_high_r2, model_low_r2]
 
         result = manager.compare_models([1, 2])
 
         assert len(result) == 2
-        assert result.iloc[0]['r2'] == 0.91
-        assert result.iloc[1]['r2'] == 0.65
-        assert result.iloc[0]['mae'] < result.iloc[1]['mae']
+        assert result.iloc[0]["r2"] == 0.91
+        assert result.iloc[1]["r2"] == 0.65
+        assert result.iloc[0]["mae"] < result.iloc[1]["mae"]
 
     def test_get_model_history_with_filters(self, mock_db_manager):
         """Тест получения истории моделей с фильтрами"""
         manager = ModelManager(mock_db_manager)
 
-        history_df = pd.DataFrame({
-            'id': [1, 2],
-            'model_name': ['model_1', 'model_2'],
-            'model_type': ['random_forest', 'gradient_boosting'],
-            'model_metrics': [json.dumps({}), json.dumps({})],
-            'training_date': [datetime.now(), datetime.now() - timedelta(days=1)],
-            'is_active': [True, False]
-        })
+        history_df = pd.DataFrame(
+            {
+                "id": [1, 2],
+                "model_name": ["model_1", "model_2"],
+                "model_type": ["random_forest", "gradient_boosting"],
+                "model_metrics": [json.dumps({}), json.dumps({})],
+                "training_date": [datetime.now(), datetime.now() - timedelta(days=1)],
+                "is_active": [True, False],
+            }
+        )
 
         mock_db_manager.execute_query.return_value = history_df
 
         # Тест с фильтром по типу
-        result = manager.get_model_history(model_type='random_forest')
+        result = manager.get_model_history(model_type="random_forest")
         assert not result.empty
 
         # Тест с лимитом

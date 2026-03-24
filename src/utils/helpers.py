@@ -1,14 +1,14 @@
-import pandas as pd
-import numpy as np
-from typing import List, Dict, Any, Optional
-from datetime import datetime, timedelta
-import json
 import hashlib
+import json
 import pickle
-from pathlib import Path
+from datetime import datetime
+from typing import Any, Dict, List
+
+import numpy as np
+import pandas as pd
 
 
-def format_currency(value: float, currency: str = '$') -> str:
+def format_currency(value: float, currency: str = "$") -> str:
     """
     Форматирование валюты
 
@@ -18,7 +18,7 @@ def format_currency(value: float, currency: str = '$') -> str:
     :return: отформатированная строка
     """
     if pd.isna(value):
-        return 'N/A'
+        return "N/A"
     return f"{currency}{value:,.2f}"
 
 
@@ -32,7 +32,7 @@ def format_percentage(value: float, decimals: int = 1) -> str:
     :return: отформатированная строка
     """
     if pd.isna(value):
-        return 'N/A'
+        return "N/A"
     return f"{value:.{decimals}f}%"
 
 
@@ -64,16 +64,14 @@ def calculate_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float
     from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
     return {
-        'mae': mean_absolute_error(y_true, y_pred),
-        'rmse': np.sqrt(mean_squared_error(y_true, y_pred)),
-        'r2': r2_score(y_true, y_pred),
-        'mape': calculate_mape(y_true, y_pred)
+        "mae": mean_absolute_error(y_true, y_pred),
+        "rmse": np.sqrt(mean_squared_error(y_true, y_pred)),
+        "r2": r2_score(y_true, y_pred),
+        "mape": calculate_mape(y_true, y_pred),
     }
 
 
-def save_predictions_to_csv(predictions_df: pd.DataFrame,
-                            file_path: str,
-                            include_metadata: bool = True):
+def save_predictions_to_csv(predictions_df: pd.DataFrame, file_path: str, include_metadata: bool = True):
     """
     Сохранение прогнозов в CSV файл
 
@@ -86,13 +84,13 @@ def save_predictions_to_csv(predictions_df: pd.DataFrame,
     if include_metadata:
         # Добавление метаданных в начало файла
         metadata = {
-            'created_at': datetime.now().isoformat(),
-            'total_predictions': len(predictions_df),
-            'companies': predictions_df['company'].nunique(),
-            'products': predictions_df['product'].nunique()
+            "created_at": datetime.now().isoformat(),
+            "total_predictions": len(predictions_df),
+            "companies": predictions_df["company"].nunique(),
+            "products": predictions_df["product"].nunique(),
         }
 
-        with open(file_path, 'w') as f:
+        with open(file_path, "w") as f:
             f.write(f"# Metadata: {json.dumps(metadata)}\n")
             predictions_df.to_csv(f, index=False)
     else:
@@ -107,12 +105,11 @@ def load_predictions_from_csv(file_path: str) -> pd.DataFrame:
 
     :return: DataFrame с прогнозами
     """
-    with open(file_path, 'r') as f:
+    with open(file_path, "r") as f:
         first_line = f.readline()
 
-        if first_line.startswith('# Metadata:'):
+        if first_line.startswith("# Metadata:"):
             # Пропускаем строку с метаданными
-            metadata = json.loads(first_line.replace('# Metadata:', ''))
             df = pd.read_csv(file_path, skiprows=1)
         else:
             df = pd.read_csv(file_path)
@@ -146,25 +143,25 @@ def create_time_features(date_series: pd.Series) -> pd.DataFrame:
     else:
         dates = pd.to_datetime(date_series)
 
-    return pd.DataFrame({
-        'day_of_week': dates.dt.dayofweek,
-        'day_of_month': dates.dt.day,
-        'month': dates.dt.month,
-        'quarter': dates.dt.quarter,
-        'week_of_year': dates.dt.isocalendar().week,
-        'is_weekend': (dates.dt.dayofweek >= 5).astype(int),
-        'is_quarter_end': dates.dt.is_quarter_end.astype(int),
-        'is_month_end': dates.dt.is_month_end.astype(int),
-        'day_of_week_sin': np.sin(2 * np.pi * dates.dt.dayofweek / 7),
-        'day_of_week_cos': np.cos(2 * np.pi * dates.dt.dayofweek / 7),
-        'month_sin': np.sin(2 * np.pi * dates.dt.month / 12),
-        'month_cos': np.cos(2 * np.pi * dates.dt.month / 12)
-    })
+    return pd.DataFrame(
+        {
+            "day_of_week": dates.dt.dayofweek,
+            "day_of_month": dates.dt.day,
+            "month": dates.dt.month,
+            "quarter": dates.dt.quarter,
+            "week_of_year": dates.dt.isocalendar().week,
+            "is_weekend": (dates.dt.dayofweek >= 5).astype(int),
+            "is_quarter_end": dates.dt.is_quarter_end.astype(int),
+            "is_month_end": dates.dt.is_month_end.astype(int),
+            "day_of_week_sin": np.sin(2 * np.pi * dates.dt.dayofweek / 7),
+            "day_of_week_cos": np.cos(2 * np.pi * dates.dt.dayofweek / 7),
+            "month_sin": np.sin(2 * np.pi * dates.dt.month / 12),
+            "month_cos": np.cos(2 * np.pi * dates.dt.month / 12),
+        }
+    )
 
 
-def split_time_series(df: pd.DataFrame,
-                      date_column: str,
-                      test_size: float = 0.2) -> tuple:
+def split_time_series(df: pd.DataFrame, date_column: str, test_size: float = 0.2) -> tuple:
     """
     Разделение временного ряда на train/test
 
@@ -183,8 +180,7 @@ def split_time_series(df: pd.DataFrame,
     return train_df, test_df
 
 
-def validate_config(config: Dict[str, Any],
-                    required_keys: List[str]) -> List[str]:
+def validate_config(config: Dict[str, Any], required_keys: List[str]) -> List[str]:
     """
     Валидация конфигурации
 
@@ -211,7 +207,7 @@ def chunk_dataframe(df: pd.DataFrame, chunk_size: int) -> List[pd.DataFrame]:
     """
     chunks = []
     for i in range(0, len(df), chunk_size):
-        chunks.append(df.iloc[i:i + chunk_size])
+        chunks.append(df.iloc[i : i + chunk_size])
     return chunks
 
 
@@ -242,9 +238,9 @@ def memory_usage(df: pd.DataFrame) -> str:
 
     if size_bytes < 1024:
         return f"{size_bytes} B"
-    elif size_bytes < 1024 ** 2:
+    elif size_bytes < 1024**2:
         return f"{size_bytes / 1024:.2f} KB"
-    elif size_bytes < 1024 ** 3:
+    elif size_bytes < 1024**3:
         return f"{size_bytes / 1024 ** 2:.2f} MB"
     else:
         return f"{size_bytes / 1024 ** 3:.2f} GB"

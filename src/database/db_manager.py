@@ -1,10 +1,12 @@
-import psycopg2
-import pandas as pd
-from sqlalchemy import create_engine, text
-from typing import Optional, Dict, Any, List
-from contextlib import contextmanager
 import logging
-from ..config.settings import DB_CONFIG
+from contextlib import contextmanager
+from typing import Any, Dict, Optional
+
+import pandas as pd
+import psycopg2
+from sqlalchemy import create_engine
+
+from src.config.settings import DB_CONFIG
 
 logger = logging.getLogger(__name__)
 
@@ -230,7 +232,7 @@ class DatabaseManager:
                 cursor.execute(create_tables_sql)
                 logger.info("Таблицы базы данных успешно созданы")
 
-    def save_dataframe(self, df: pd.DataFrame, table_name: str, if_exists: str = 'append'):
+    def save_dataframe(self, df: pd.DataFrame, table_name: str, if_exists: str = "append"):
         """
         Сохранение DataFrame в таблицу
 
@@ -256,7 +258,7 @@ class DatabaseManager:
         :return:
         """
         query = f"""
-        SELECT * FROM raw_data 
+        SELECT * FROM raw_data
         WHERE record_date >= CURRENT_DATE - INTERVAL '{days_back} days'
         ORDER BY record_date DESC
         """

@@ -1,11 +1,11 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
+from src.config.settings import LOGGING_CONFIG
 from src.database.db_manager import DatabaseManager
 from src.utils.logger import setup_logging
-from src.config.settings import LOGGING_CONFIG
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
 def reset_database():
@@ -17,7 +17,7 @@ def reset_database():
     print("=" * 60)
 
     confirm = input("Это удалит все данные! Вы уверены? (yes/no): ")
-    if confirm.lower() != 'yes':
+    if confirm.lower() != "yes":
         print("Операция отменена")
         return
 

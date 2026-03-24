@@ -1,24 +1,13 @@
-import pytest
-import pandas as pd
-import numpy as np
-from datetime import datetime, timedelta
-import tempfile
 import os
-import dataclasses
+import tempfile
 
-from src.utils.helpers import (
-    format_currency,
-    format_percentage,
-    calculate_mape,
-    calculate_metrics,
-    save_predictions_to_csv,
-    load_predictions_from_csv,
-    generate_model_hash,
-    create_time_features,
-    split_time_series,
-    safe_divide,
-    memory_usage
-)
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.utils.helpers import (calculate_mape, calculate_metrics, create_time_features, format_currency,
+                               format_percentage, generate_model_hash, load_predictions_from_csv, memory_usage,
+                               safe_divide, save_predictions_to_csv, split_time_series)
 
 
 class TestHelpers:
@@ -30,7 +19,7 @@ class TestHelpers:
         assert format_currency(99.99) == "$99.99"
         assert format_currency(1000) == "$1,000.00"
         assert format_currency(None) == "N/A"
-        assert format_currency(1234.56, '€') == "€1,234.56"
+        assert format_currency(1234.56, "€") == "€1,234.56"
 
     def test_format_percentage(self):
         """Тест форматирования процентов"""
@@ -63,21 +52,21 @@ class TestHelpers:
 
         metrics = calculate_metrics(y_true, y_pred)
 
-        assert 'mae' in metrics
-        assert 'rmse' in metrics
-        assert 'r2' in metrics
-        assert 'mape' in metrics
+        assert "mae" in metrics
+        assert "rmse" in metrics
+        assert "r2" in metrics
+        assert "mape" in metrics
 
         # Правильный расчет:
         # MAE = (5 + 5 + 5 + 5 + 5)/5 = 5
         # RMSE = sqrt((25 + 25 + 25 + 25 + 25)/5) = sqrt(125/5) = sqrt(25) = 5
-        assert metrics['mae'] == pytest.approx(5, 0.1)
-        assert metrics['rmse'] == pytest.approx(5, 0.1)
-        assert metrics['r2'] > 0.99
+        assert metrics["mae"] == pytest.approx(5, 0.1)
+        assert metrics["rmse"] == pytest.approx(5, 0.1)
+        assert metrics["r2"] > 0.99
 
     def test_save_and_load_predictions(self, sample_predictions):
         """Тест сохранения и загрузки прогнозов"""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.csv', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as f:
             file_path = f.name
 
         try:
@@ -89,7 +78,7 @@ class TestHelpers:
 
             assert not loaded_df.empty
             assert len(loaded_df) == len(sample_predictions)
-            assert 'predicted_price' in loaded_df.columns
+            assert "predicted_price" in loaded_df.columns
 
         finally:
             if os.path.exists(file_path):
@@ -98,10 +87,10 @@ class TestHelpers:
     def test_generate_model_hash(self):
         """Тест генерации хеша модели"""
         # Используем словарь для представления модели
-        model = {'param': 42, 'type': 'mock'}
+        model = {"param": 42, "type": "mock"}
         hash1 = generate_model_hash(model)
 
-        model2 = {'param': 42, 'type': 'mock'}
+        model2 = {"param": 42, "type": "mock"}
         hash2 = generate_model_hash(model2)
 
         assert isinstance(hash1, str)
@@ -109,35 +98,35 @@ class TestHelpers:
         assert hash1 == hash2  # Одинаковые словари дают одинаковый хеш
 
         # Разные модели дают разные хеши
-        model3 = {'param': 100, 'type': 'mock'}
+        model3 = {"param": 100, "type": "mock"}
         hash3 = generate_model_hash(model3)
         assert hash1 != hash3
 
     def test_create_time_features(self):
         """Тест создания временных признаков"""
-        dates = pd.date_range('2024-01-01', periods=10, freq='D')
+        dates = pd.date_range("2024-01-01", periods=10, freq="D")
 
         features = create_time_features(dates)
 
-        assert 'day_of_week' in features.columns
-        assert 'month' in features.columns
-        assert 'quarter' in features.columns
-        assert 'is_weekend' in features.columns
-        assert 'day_of_week_sin' in features.columns
-        assert 'month_cos' in features.columns
+        assert "day_of_week" in features.columns
+        assert "month" in features.columns
+        assert "quarter" in features.columns
+        assert "is_weekend" in features.columns
+        assert "day_of_week_sin" in features.columns
+        assert "month_cos" in features.columns
 
         assert len(features) == len(dates)
 
     def test_split_time_series(self, sample_features):
         """Тест разделения временного ряда"""
-        train, test = split_time_series(sample_features, 'date', test_size=0.2)
+        train, test = split_time_series(sample_features, "date", test_size=0.2)
 
         assert len(train) + len(test) == len(sample_features)
         assert len(test) < len(train)
 
         # Проверяем, что train раньше test
-        train_max = train['date'].max()
-        test_min = test['date'].min()
+        train_max = train["date"].max()
+        test_min = test["date"].min()
 
         assert train_max <= test_min
 
@@ -153,7 +142,7 @@ class TestHelpers:
         usage = memory_usage(sample_data)
 
         assert isinstance(usage, str)
-        assert any(unit in usage for unit in ['B', 'KB', 'MB', 'GB'])
+        assert any(unit in usage for unit in ["B", "KB", "MB", "GB"])
 
         # Проверяем, что значение положительное
         numeric_value = float(usage.split()[0])

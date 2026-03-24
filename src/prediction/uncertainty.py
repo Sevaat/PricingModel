@@ -1,7 +1,8 @@
-import numpy as np
-from typing import Tuple, Optional
-from scipy import stats
 import logging
+from typing import Tuple
+
+import numpy as np
+from scipy import stats
 
 logger = logging.getLogger(__name__)
 
@@ -28,8 +29,9 @@ class UncertaintyEstimator:
 
         logger.info(f"Residual statistics: mean={self.residual_mean:.4f}, std={self.residual_std:.4f}")
 
-    def get_prediction_interval(self, predictions: np.ndarray,
-                                confidence_level: float = 0.9) -> Tuple[np.ndarray, np.ndarray]:
+    def get_prediction_interval(
+        self, predictions: np.ndarray, confidence_level: float = 0.9
+    ) -> Tuple[np.ndarray, np.ndarray]:
         """
         Получение доверительного интервала для прогнозов
 
@@ -63,9 +65,9 @@ class UncertaintyEstimator:
 
         return lower, upper
 
-    def bootstrap_interval(self, predictions: np.ndarray,
-                           bootstrap_samples: int = 1000,
-                           confidence_level: float = 0.9) -> Tuple[np.ndarray, np.ndarray]:
+    def bootstrap_interval(
+        self, predictions: np.ndarray, bootstrap_samples: int = 1000, confidence_level: float = 0.9
+    ) -> Tuple[np.ndarray, np.ndarray]:
         """
         Bootstrap метод для оценки доверительного интервала
 
@@ -97,8 +99,7 @@ class UncertaintyEstimator:
 
         return lower_bound, upper_bound
 
-    def calculate_prediction_variance(self, features: np.ndarray,
-                                      model) -> np.ndarray:
+    def calculate_prediction_variance(self, features: np.ndarray, model) -> np.ndarray:
         """
         Расчет дисперсии прогнозов с помощью Джекнайфа
 
@@ -122,7 +123,7 @@ class UncertaintyEstimator:
             model_jack.fit(X_jack, model.predict(features)[mask])
 
             # Прогноз для удаленного наблюдения
-            pred_jack = model_jack.predict(features[i:i + 1])
+            pred_jack = model_jack.predict(features[i : i + 1])
             predictions.append(pred_jack[0])
 
         # Дисперсия прогнозов
@@ -130,9 +131,7 @@ class UncertaintyEstimator:
 
         return np.full(n_samples, variance)
 
-    def quantify_uncertainty(self, predictions: np.ndarray,
-                             features: np.ndarray,
-                             model) -> dict:
+    def quantify_uncertainty(self, predictions: np.ndarray, features: np.ndarray, model) -> dict:
         """
         Комплексная оценка неопределенности
 
@@ -157,10 +156,10 @@ class UncertaintyEstimator:
         relative_uncertainty = (interval_width / denominator) * 100
 
         return {
-            'lower_bound': lower,
-            'upper_bound': upper,
-            'bootstrap_lower': lower_bootstrap,
-            'prediction_variance': variance,
-            'relative_uncertainty_pct': relative_uncertainty,
-            'high_uncertainty_mask': relative_uncertainty > 20  # >20% неопределенности
+            "lower_bound": lower,
+            "upper_bound": upper,
+            "bootstrap_lower": lower_bootstrap,
+            "prediction_variance": variance,
+            "relative_uncertainty_pct": relative_uncertainty,
+            "high_uncertainty_mask": relative_uncertainty > 20,  # >20% неопределенности
         }

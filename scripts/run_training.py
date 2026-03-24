@@ -1,22 +1,26 @@
-import sys
 import argparse
+import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
+from src.config.settings import LOGGING_CONFIG
 from src.database.db_manager import DatabaseManager
 from src.pipeline.training_pipeline import TrainingPipeline
 from src.utils.logger import setup_logging
-from src.config.settings import LOGGING_CONFIG
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Train price prediction model')
-    parser.add_argument('--csv', type=str, help='Path to CSV file (optional)')
-    parser.add_argument('--model', type=str, default='random_forest',
-                        choices=['random_forest', 'gradient_boosting', 'xgboost', 'lightgbm'],
-                        help='Model type')
-    parser.add_argument('--force', action='store_true', help='Force retraining')
+    parser = argparse.ArgumentParser(description="Train price prediction model")
+    parser.add_argument("--csv", type=str, help="Path to CSV file (optional)")
+    parser.add_argument(
+        "--model",
+        type=str,
+        default="random_forest",
+        choices=["random_forest", "gradient_boosting", "xgboost", "lightgbm"],
+        help="Model type",
+    )
+    parser.add_argument("--force", action="store_true", help="Force retraining")
 
     args = parser.parse_args()
 
@@ -31,16 +35,12 @@ def main():
         db_manager = DatabaseManager()
         pipeline = TrainingPipeline(db_manager)
 
-        result = pipeline.run(
-            csv_path=args.csv,
-            model_type=args.model,
-            force_retrain=args.force
-        )
+        result = pipeline.run(csv_path=args.csv, model_type=args.model, force_retrain=args.force)
 
-        if result['status'] == 'success':
+        if result["status"] == "success":
             print("\nОбучение успешно завершено!")
-            metrics = result['metrics']
-            print(f"\nМетрики модели:")
+            metrics = result["metrics"]
+            print("\nМетрики модели:")
             print(f"   MAE:  {metrics['mae']:.2f}")
             print(f"   RMSE: {metrics['rmse']:.2f}")
             print(f"   R²:   {metrics['r2']:.4f}")

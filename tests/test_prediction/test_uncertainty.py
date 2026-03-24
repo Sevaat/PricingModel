@@ -1,5 +1,5 @@
-import pytest
 import numpy as np
+import pytest
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 
@@ -74,11 +74,7 @@ class TestUncertaintyEstimator:
         residuals = np.random.randn(200) * 3
         estimator.estimate_from_residuals(residuals)
 
-        lower, upper = estimator.bootstrap_interval(
-            predictions,
-            bootstrap_samples=50,
-            confidence_level=0.9
-        )
+        lower, upper = estimator.bootstrap_interval(predictions, bootstrap_samples=50, confidence_level=0.9)
 
         assert len(lower) == len(predictions)
         assert len(upper) == len(predictions)
@@ -163,22 +159,22 @@ class TestUncertaintyEstimator:
         uncertainty = estimator.quantify_uncertainty(predictions, X, model)
 
         # Проверяем структуру результата
-        assert 'lower_bound' in uncertainty
-        assert 'upper_bound' in uncertainty
-        assert 'relative_uncertainty_pct' in uncertainty
-        assert 'high_uncertainty_mask' in uncertainty
+        assert "lower_bound" in uncertainty
+        assert "upper_bound" in uncertainty
+        assert "relative_uncertainty_pct" in uncertainty
+        assert "high_uncertainty_mask" in uncertainty
 
         # Проверяем размеры
-        assert len(uncertainty['lower_bound']) == len(predictions)
-        assert len(uncertainty['upper_bound']) == len(predictions)
-        assert len(uncertainty['relative_uncertainty_pct']) == len(predictions)
-        assert len(uncertainty['high_uncertainty_mask']) == len(predictions)
+        assert len(uncertainty["lower_bound"]) == len(predictions)
+        assert len(uncertainty["upper_bound"]) == len(predictions)
+        assert len(uncertainty["relative_uncertainty_pct"]) == len(predictions)
+        assert len(uncertainty["high_uncertainty_mask"]) == len(predictions)
 
         # Проверяем, что относительная неопределенность неотрицательна
-        assert (uncertainty['relative_uncertainty_pct'] >= 0).all()
+        assert (uncertainty["relative_uncertainty_pct"] >= 0).all()
 
         # Проверяем, что интервалы имеют разумную ширину (используем abs)
-        width = np.abs(uncertainty['upper_bound'] - uncertainty['lower_bound'])
+        width = np.abs(uncertainty["upper_bound"] - uncertainty["lower_bound"])
         assert (width >= 0).all()
         # Интервалы должны быть разумной ширины (не нулевые)
         assert (width > 0).any()
@@ -201,11 +197,11 @@ class TestUncertaintyEstimator:
         uncertainty = estimator.quantify_uncertainty(predictions, X, model)
 
         assert uncertainty is not None
-        assert 'lower_bound' in uncertainty
-        assert 'upper_bound' in uncertainty
+        assert "lower_bound" in uncertainty
+        assert "upper_bound" in uncertainty
 
         # Проверяем, что интервалы имеют разумную ширину
-        width = np.abs(uncertainty['upper_bound'] - uncertainty['lower_bound'])
+        width = np.abs(uncertainty["upper_bound"] - uncertainty["lower_bound"])
         assert (width >= 0).all()
         # Интервалы должны быть ненулевыми
         assert (width > 0).any()
@@ -222,11 +218,7 @@ class TestUncertaintyEstimator:
         # Запускаем несколько раз
         results = []
         for _ in range(3):
-            lower, upper = estimator.bootstrap_interval(
-                predictions,
-                bootstrap_samples=50,
-                confidence_level=0.9
-            )
+            lower, upper = estimator.bootstrap_interval(predictions, bootstrap_samples=50, confidence_level=0.9)
             results.append((lower, upper))
 
         # Результаты должны быть похожи (используем очень широкий допуск)
@@ -391,8 +383,8 @@ class TestUncertaintyEstimatorIntegration:
         # Шаг 8: Комплексная оценка
         uncertainty = estimator.quantify_uncertainty(predictions, X_test, model)
 
-        assert 'relative_uncertainty_pct' in uncertainty
-        assert 'high_uncertainty_mask' in uncertainty
+        assert "relative_uncertainty_pct" in uncertainty
+        assert "high_uncertainty_mask" in uncertainty
 
     def test_with_different_model_types(self):
         """Тест с разными типами моделей"""
@@ -401,8 +393,8 @@ class TestUncertaintyEstimatorIntegration:
         y = X[:, 0] * 3 + X[:, 1] * 2 + np.random.randn(50) * 0.3
 
         models = [
-            ('LinearRegression', LinearRegression()),
-            ('RandomForest', RandomForestRegressor(n_estimators=10, random_state=42))
+            ("LinearRegression", LinearRegression()),
+            ("RandomForest", RandomForestRegressor(n_estimators=10, random_state=42)),
         ]
 
         for model_name, model in models:
@@ -431,9 +423,7 @@ class TestUncertaintyEstimatorIntegration:
         predictions = np.array([100, 150, 200])
 
         # Аналитические интервалы
-        lower_analytic, upper_analytic = estimator.get_prediction_interval(
-            predictions, confidence_level=0.9
-        )
+        lower_analytic, upper_analytic = estimator.get_prediction_interval(predictions, confidence_level=0.9)
 
         # Bootstrap интервалы
         lower_bootstrap, upper_bootstrap = estimator.bootstrap_interval(

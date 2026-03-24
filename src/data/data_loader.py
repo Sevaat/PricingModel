@@ -1,11 +1,13 @@
-import pandas as pd
-import numpy as np
-from pathlib import Path
-from typing import Optional, Dict, Any
 import logging
 from datetime import datetime
-from ..database.db_manager import DatabaseManager
-from ..config.settings import RAW_DATA_DIR
+from pathlib import Path
+from typing import Dict
+
+import numpy as np
+import pandas as pd
+
+from src.config.settings import RAW_DATA_DIR
+from src.database.db_manager import DatabaseManager
 
 logger = logging.getLogger(__name__)
 
@@ -35,17 +37,17 @@ class DataLoader:
             df = pd.read_csv(file_path)
 
             # Проверка наличия обязательных колонок
-            required_columns = ['price', 'count', 'company', 'product']
+            required_columns = ["price", "count", "company", "product"]
             missing_columns = set(required_columns) - set(df.columns)
             if missing_columns:
                 raise ValueError(f"Отсутствуют необходимые столбцы: {missing_columns}")
 
             # Добавление временной метки
-            df['record_date'] = datetime.now()
-            df['data_source'] = 'csv'
+            df["record_date"] = datetime.now()
+            df["data_source"] = "csv"
 
             # Обработка пропущенных значений
-            df['add_cost'] = df.get('add_cost', np.nan)
+            df["add_cost"] = df.get("add_cost", np.nan)
 
             # Валидация данных
             self._validate_data(df)
@@ -53,8 +55,8 @@ class DataLoader:
             # Сохранение в базу данных
             total_loaded = 0
             for i in range(0, len(df), batch_size):
-                batch = df.iloc[i:i + batch_size]
-                self.db_manager.save_dataframe(batch, 'raw_data')
+                batch = df.iloc[i : i + batch_size]
+                self.db_manager.save_dataframe(batch, "raw_data")
                 total_loaded += len(batch)
                 logger.info(f"Загружен пакет {i // batch_size + 1}: {len(batch)} записей")
 
@@ -74,22 +76,22 @@ class DataLoader:
         :return:
         """
         # Проверка на отрицательные цены
-        negative_prices = df[df['price'] < 0]
+        negative_prices = df[df["price"] < 0]
         if len(negative_prices) > 0:
             logger.warning(f"Найдено {len(negative_prices)} записей с отрицательной ценой")
-            df.loc[df['price'] < 0, 'price'] = df['price'].abs()
+            df.loc[df["price"] < 0, "price"] = df["price"].abs()
 
         # Проверка на отрицательное количество продаж
-        negative_counts = df[df['count'] < 0]
+        negative_counts = df[df["count"] < 0]
         if len(negative_counts) > 0:
             logger.warning(f"Найдено {len(negative_counts)} записей с отрицательным количеством продаж")
-            df.loc[df['count'] < 0, 'count'] = 0
+            df.loc[df["count"] < 0, "count"] = 0
 
         # Проверка на выбросы (цены > 3 стандартных отклонений)
         if len(df) > 0:
-            price_std = df['price'].std()
-            price_mean = df['price'].mean()
-            outliers = df[abs(df['price'] - price_mean) > 3 * price_std]
+            price_std = df["price"].std()
+            price_mean = df["price"].mean()
+            outliers = df[abs(df["price"] - price_mean) > 3 * price_std]
             if len(outliers) > 0:
                 logger.warning(f"Найдено {len(outliers)} выбросов по цене")
 
@@ -105,7 +107,7 @@ class DataLoader:
             directory = RAW_DATA_DIR
 
         results = {}
-        csv_files = list(directory.glob('*.csv'))
+        csv_files = list(directory.glob("*.csv"))
 
         if not csv_files:
             logger.warning(f"CSV-файлы не найдены {directory}")

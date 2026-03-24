@@ -1,13 +1,13 @@
-import pandas as pd
-import numpy as np
-from typing import Dict, Any, Optional, Tuple
-from datetime import datetime, timedelta
 import logging
-from scipy import stats
+from datetime import datetime
+from typing import Any, Dict, Optional
 
-from ..database.db_manager import DatabaseManager
-from ..models.price_predictor import PricePredictor
-from .uncertainty import UncertaintyEstimator
+import numpy as np
+import pandas as pd
+
+from src.database.db_manager import DatabaseManager
+from src.models.price_predictor import PricePredictor
+from src.prediction.uncertainty import UncertaintyEstimator
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +26,7 @@ class PredictionEngine:
         self.predictor = predictor
         self.uncertainty_estimator = UncertaintyEstimator()
 
-    def predict_with_confidence(self, features_df: pd.DataFrame,
-                                confidence_level: float = 0.9) -> pd.DataFrame:
+    def predict_with_confidence(self, features_df: pd.DataFrame, confidence_level: float = 0.9) -> pd.DataFrame:
         """
         Прогнозирование с доверительными интервалами
 
@@ -40,25 +39,22 @@ class PredictionEngine:
         predictions = self.predictor.predict(features_df)
 
         # Оценка неопределенности
-        lower_bound, upper_bound = self.uncertainty_estimator.get_prediction_interval(
-            predictions, confidence_level
-        )
+        lower_bound, upper_bound = self.uncertainty_estimator.get_prediction_interval(predictions, confidence_level)
 
         # Создание DataFrame с результатами
-        results = features_df[['company', 'product', 'date', 'avg_price']].copy()
-        results['predicted_price'] = predictions
-        results['confidence_lower'] = lower_bound
-        results['confidence_upper'] = upper_bound
-        results['confidence_level'] = confidence_level
-        results['prediction_date'] = datetime.now().date()
+        results = features_df[["company", "product", "date", "avg_price"]].copy()
+        results["predicted_price"] = predictions
+        results["confidence_lower"] = lower_bound
+        results["confidence_upper"] = upper_bound
+        results["confidence_level"] = confidence_level
+        results["prediction_date"] = datetime.now().date()
 
         # Добавление метрики неопределенности
-        results['uncertainty'] = (upper_bound - lower_bound) / results['predicted_price'] * 100
+        results["uncertainty"] = (upper_bound - lower_bound) / results["predicted_price"] * 100
 
         return results
 
-    def predict_with_scenarios(self, features_df: pd.DataFrame,
-                               scenarios: Dict[str, Any]) -> pd.DataFrame:
+    def predict_with_scenarios(self, features_df: pd.DataFrame, scenarios: Dict[str, Any]) -> pd.DataFrame:
         """
         Прогнозирование с учетом различных сценариев
 
@@ -68,8 +64,8 @@ class PredictionEngine:
         :return: DataFrame с прогнозами по сценариям
         """
         base_predictions = self.predictor.predict(features_df)
-        results = features_df[['company', 'product']].copy()
-        results['base_prediction'] = base_predictions
+        results = features_df[["company", "product"]].copy()
+        results["base_prediction"] = base_predictions
 
         for scenario_name, scenario_changes in scenarios.items():
             # Копируем данные и применяем изменения
@@ -81,15 +77,12 @@ class PredictionEngine:
 
             # Прогноз для сценария
             scenario_predictions = self.predictor.predict(scenario_df)
-            results[f'{scenario_name}_prediction'] = scenario_predictions
-            results[f'{scenario_name}_change_pct'] = (
-                    (scenario_predictions - base_predictions) / base_predictions * 100
-            )
+            results[f"{scenario_name}_prediction"] = scenario_predictions
+            results[f"{scenario_name}_change_pct"] = (scenario_predictions - base_predictions) / base_predictions * 100
 
         return results
 
-    def get_ensemble_predictions(self, features_df: pd.DataFrame,
-                                 models: Dict[str, Any]) -> pd.DataFrame:
+    def get_ensemble_predictions(self, features_df: pd.DataFrame, models: Dict[str, Any]) -> pd.DataFrame:
         """
         Получение прогнозов от нескольких моделей
 
@@ -98,7 +91,7 @@ class PredictionEngine:
 
         :return: DataFrame с прогнозами всех моделей
         """
-        results = features_df[['company', 'product', 'date']].copy()
+        results = features_df[["company", "product", "date"]].copy()
 
         for model_name, model in models.items():
             try:
@@ -107,19 +100,19 @@ class PredictionEngine:
                 self.predictor.model = model
 
                 predictions = self.predictor.predict(features_df)
-                results[f'{model_name}_prediction'] = predictions
+                results[f"{model_name}_prediction"] = predictions
 
                 # Восстановление модели
                 self.predictor.model = current_model
 
             except Exception as e:
                 logger.error(f"Ошибка с моделью {model_name}: {e}")
-                results[f'{model_name}_prediction'] = np.nan
+                results[f"{model_name}_prediction"] = np.nan
 
         # Добавление ансамблевого прогноза (среднее)
-        prediction_cols = [col for col in results.columns if col.endswith('_prediction')]
-        results['ensemble_prediction'] = results[prediction_cols].mean(axis=1)
-        results['ensemble_std'] = results[prediction_cols].std(axis=1)
+        prediction_cols = [col for col in results.columns if col.endswith("_prediction")]
+        results["ensemble_prediction"] = results[prediction_cols].mean(axis=1)
+        results["ensemble_std"] = results[prediction_cols].std(axis=1)
 
         return results
 
@@ -133,8 +126,8 @@ class PredictionEngine:
         """
         # Получение активной модели
         query = """
-        SELECT id FROM models 
-        WHERE is_active = TRUE 
+        SELECT id FROM models
+        WHERE is_active = TRUE
         ORDER BY training_date DESC LIMIT 1
         """
 
@@ -144,34 +137,34 @@ class PredictionEngine:
             logger.warning("Активная модель не найдена, сохранить прогнозы невозможно")
             return 0
 
-        model_id = result.iloc[0]['id']
+        model_id = result.iloc[0]["id"]
 
         # Подготовка данных для вставки
         records = []
         for _, row in predictions_df.iterrows():
             record = {
-                'model_id': model_id,
-                'company': row['company'],
-                'product': row['product'],
-                'predicted_price': row['predicted_price'],
-                'confidence_lower': row.get('confidence_lower'),
-                'confidence_upper': row.get('confidence_upper'),
-                'prediction_date': row.get('prediction_date', datetime.now().date())
+                "model_id": model_id,
+                "company": row["company"],
+                "product": row["product"],
+                "predicted_price": row["predicted_price"],
+                "confidence_lower": row.get("confidence_lower"),
+                "confidence_upper": row.get("confidence_upper"),
+                "prediction_date": row.get("prediction_date", datetime.now().date()),
             }
             records.append(record)
 
         # Сохранение в БД
         if records:
             insert_df = pd.DataFrame(records)
-            self.db_manager.save_dataframe(insert_df, 'predictions')
+            self.db_manager.save_dataframe(insert_df, "predictions")
             logger.info(f"Сохранено {len(records)} прогнозов в базу данных")
             return len(records)
 
         return 0
 
-    def get_prediction_history(self, company: Optional[str] = None,
-                               product: Optional[str] = None,
-                               days_back: int = 30) -> pd.DataFrame:
+    def get_prediction_history(
+        self, company: Optional[str] = None, product: Optional[str] = None, days_back: int = 30
+    ) -> pd.DataFrame:
         """
         Получение истории прогнозов
 

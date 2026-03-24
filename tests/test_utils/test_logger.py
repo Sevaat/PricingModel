@@ -1,13 +1,12 @@
-import pytest
 import logging
 import sys
 import tempfile
-import os
 from pathlib import Path
-from unittest.mock import Mock, patch, call, MagicMock
-from logging.handlers import RotatingFileHandler
+from unittest.mock import patch
 
-from src.utils.logger import setup_logging, get_logger, LoggerMixin
+import pytest
+
+from src.utils.logger import LoggerMixin, get_logger, setup_logging
 
 
 class TestSetupLogging:
@@ -15,8 +14,8 @@ class TestSetupLogging:
 
     def test_setup_logging_with_default_config(self):
         """Тест настройки логирования с конфигурацией по умолчанию"""
-        with patch('logging.config.dictConfig') as mock_dictConfig:
-            with patch('pathlib.Path.mkdir') as mock_mkdir:
+        with patch("logging.config.dictConfig") as mock_dictConfig:
+            with patch("pathlib.Path.mkdir") as mock_mkdir:
                 setup_logging()
 
                 # Проверяем, что директория для логов была создана
@@ -27,48 +26,41 @@ class TestSetupLogging:
 
                 # Проверяем содержимое конфигурации
                 config = mock_dictConfig.call_args[0][0]
-                assert config['version'] == 1
-                assert 'handlers' in config
-                assert 'console' in config['handlers']
-                assert 'file' in config['handlers']
-                assert config['handlers']['file']['filename'] == 'logs/app.log'
-                assert config['handlers']['file']['maxBytes'] == 10485760
-                assert config['handlers']['file']['backupCount'] == 5
+                assert config["version"] == 1
+                assert "handlers" in config
+                assert "console" in config["handlers"]
+                assert "file" in config["handlers"]
+                assert config["handlers"]["file"]["filename"] == "logs/app.log"
+                assert config["handlers"]["file"]["maxBytes"] == 10485760
+                assert config["handlers"]["file"]["backupCount"] == 5
 
     def test_setup_logging_with_custom_config(self):
         """Тест настройки логирования с пользовательской конфигурацией"""
         custom_config = {
-            'version': 1,
-            'disable_existing_loggers': True,
-            'formatters': {
-                'custom': {
-                    'format': '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-                }
-            },
-            'handlers': {
-                'console': {
-                    'level': 'DEBUG',
-                    'class': 'logging.StreamHandler',
-                    'formatter': 'custom',
-                    'stream': sys.stdout
+            "version": 1,
+            "disable_existing_loggers": True,
+            "formatters": {"custom": {"format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s"}},
+            "handlers": {
+                "console": {
+                    "level": "DEBUG",
+                    "class": "logging.StreamHandler",
+                    "formatter": "custom",
+                    "stream": sys.stdout,
                 },
-                'file': {
-                    'level': 'INFO',
-                    'class': 'logging.handlers.RotatingFileHandler',
-                    'filename': 'custom_logs/app.log',
-                    'maxBytes': 5242880,
-                    'backupCount': 3,
-                    'formatter': 'custom'
-                }
+                "file": {
+                    "level": "INFO",
+                    "class": "logging.handlers.RotatingFileHandler",
+                    "filename": "custom_logs/app.log",
+                    "maxBytes": 5242880,
+                    "backupCount": 3,
+                    "formatter": "custom",
+                },
             },
-            'root': {
-                'handlers': ['console', 'file'],
-                'level': 'DEBUG'
-            }
+            "root": {"handlers": ["console", "file"], "level": "DEBUG"},
         }
 
-        with patch('logging.config.dictConfig') as mock_dictConfig:
-            with patch('pathlib.Path.mkdir') as mock_mkdir:
+        with patch("logging.config.dictConfig") as mock_dictConfig:
+            with patch("pathlib.Path.mkdir") as mock_mkdir:
                 setup_logging(custom_config)
 
                 # Проверяем создание директории
@@ -80,30 +72,23 @@ class TestSetupLogging:
     def test_setup_logging_creates_log_directory(self):
         """Тест создания директории для логов"""
         with tempfile.TemporaryDirectory() as tmpdir:
-            log_path = Path(tmpdir) / 'logs' / 'app.log'
+            log_path = Path(tmpdir) / "logs" / "app.log"
             config = {
-                'version': 1,
-                'handlers': {
-                    'file': {
-                        'class': 'logging.handlers.RotatingFileHandler',
-                        'filename': str(log_path),
-                        'maxBytes': 10485760,
-                        'backupCount': 5,
-                        'formatter': 'detailed'
+                "version": 1,
+                "handlers": {
+                    "file": {
+                        "class": "logging.handlers.RotatingFileHandler",
+                        "filename": str(log_path),
+                        "maxBytes": 10485760,
+                        "backupCount": 5,
+                        "formatter": "detailed",
                     }
                 },
-                'formatters': {
-                    'detailed': {
-                        'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
-                    }
-                },
-                'root': {
-                    'handlers': ['file'],
-                    'level': 'INFO'
-                }
+                "formatters": {"detailed": {"format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"}},
+                "root": {"handlers": ["file"], "level": "INFO"},
             }
 
-            with patch('logging.config.dictConfig'):
+            with patch("logging.config.dictConfig"):
                 setup_logging(config)
 
                 # Проверяем, что директория создана
@@ -113,26 +98,14 @@ class TestSetupLogging:
     def test_setup_logging_no_file_handler(self):
         """Тест настройки логирования без файлового обработчика"""
         config = {
-            'version': 1,
-            'handlers': {
-                'console': {
-                    'class': 'logging.StreamHandler',
-                    'formatter': 'standard'
-                }
-            },
-            'formatters': {
-                'standard': {
-                    'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
-                }
-            },
-            'root': {
-                'handlers': ['console'],
-                'level': 'INFO'
-            }
+            "version": 1,
+            "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "standard"}},
+            "formatters": {"standard": {"format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"}},
+            "root": {"handlers": ["console"], "level": "INFO"},
         }
 
-        with patch('logging.config.dictConfig') as mock_dictConfig:
-            with patch('pathlib.Path.mkdir') as mock_mkdir:
+        with patch("logging.config.dictConfig") as mock_dictConfig:
+            with patch("pathlib.Path.mkdir") as mock_mkdir:
                 setup_logging(config)
 
                 # Проверяем, что mkdir не вызывался (нет файлового обработчика)
@@ -143,35 +116,27 @@ class TestSetupLogging:
 
     def test_setup_logging_with_custom_log_path(self):
         """Тест с пользовательским путем для логов"""
-        custom_log_path = '/custom/path/to/logs/app.log'
+        custom_log_path = "/custom/path/to/logs/app.log"
         config = {
-            'version': 1,
-            'handlers': {
-                'file': {
-                    'class': 'logging.handlers.RotatingFileHandler',
-                    'filename': custom_log_path,
-                    'maxBytes': 10485760,
-                    'backupCount': 5,
-                    'formatter': 'detailed'
+            "version": 1,
+            "handlers": {
+                "file": {
+                    "class": "logging.handlers.RotatingFileHandler",
+                    "filename": custom_log_path,
+                    "maxBytes": 10485760,
+                    "backupCount": 5,
+                    "formatter": "detailed",
                 }
             },
-            'formatters': {
-                'detailed': {
-                    'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
-                }
-            },
-            'root': {
-                'handlers': ['file'],
-                'level': 'INFO'
-            }
+            "formatters": {"detailed": {"format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"}},
+            "root": {"handlers": ["file"], "level": "INFO"},
         }
 
-        with patch('logging.config.dictConfig'):
-            with patch('pathlib.Path.mkdir') as mock_mkdir:
+        with patch("logging.config.dictConfig"):
+            with patch("pathlib.Path.mkdir") as mock_mkdir:
                 setup_logging(config)
 
                 # Проверяем, что mkdir был вызван с правильным путем
-                expected_path = Path(custom_log_path).parent
                 mock_mkdir.assert_called_once_with(parents=True, exist_ok=True)
 
 
@@ -180,26 +145,26 @@ class TestGetLogger:
 
     def test_get_logger_returns_logger_instance(self):
         """Тест получения логгера"""
-        logger = get_logger('test_logger')
+        logger = get_logger("test_logger")
 
         assert isinstance(logger, logging.Logger)
-        assert logger.name == 'test_logger'
+        assert logger.name == "test_logger"
 
     def test_get_logger_same_name_returns_same_instance(self):
         """Тест, что логгер с одинаковым именем возвращает тот же объект"""
-        logger1 = get_logger('test_logger')
-        logger2 = get_logger('test_logger')
+        logger1 = get_logger("test_logger")
+        logger2 = get_logger("test_logger")
 
         assert logger1 is logger2
 
     def test_get_logger_different_names_return_different_instances(self):
         """Тест, что логгеры с разными именами возвращают разные объекты"""
-        logger1 = get_logger('test_logger1')
-        logger2 = get_logger('test_logger2')
+        logger1 = get_logger("test_logger1")
+        logger2 = get_logger("test_logger2")
 
         assert logger1 is not logger2
-        assert logger1.name == 'test_logger1'
-        assert logger2.name == 'test_logger2'
+        assert logger1.name == "test_logger1"
+        assert logger2.name == "test_logger2"
 
     def test_get_logger_with_module_name(self):
         """Тест получения логгера с именем модуля"""
@@ -215,7 +180,7 @@ class TestGetLogger:
         root_logger.setLevel(logging.DEBUG)
 
         try:
-            logger = get_logger('test')
+            logger = get_logger("test")
             assert logger.level == logging.NOTSET  # Должен быть NOTSET, наследует от корневого
             assert logger.getEffectiveLevel() == logging.DEBUG
         finally:
@@ -233,9 +198,9 @@ class TestLoggerMixin:
 
         obj = TestClass()
 
-        assert hasattr(obj, 'logger')
+        assert hasattr(obj, "logger")
         assert isinstance(obj.logger, logging.Logger)
-        assert obj.logger.name == 'TestClass'
+        assert obj.logger.name == "TestClass"
 
     def test_logger_mixin_uses_class_name(self):
         """Тест, что логгер использует имя класса"""
@@ -244,7 +209,7 @@ class TestLoggerMixin:
             pass
 
         obj = CustomClass()
-        assert obj.logger.name == 'CustomClass'
+        assert obj.logger.name == "CustomClass"
 
     def test_logger_mixin_cached_logger(self):
         """Тест, что логгер кэшируется"""
@@ -269,7 +234,7 @@ class TestLoggerMixin:
 
         # Логгеры могут быть одним и тем же объектом (так как кэшируются по имени)
         # или разными, но с одинаковым именем
-        assert obj1.logger.name == obj2.logger.name == 'TestClass'
+        assert obj1.logger.name == obj2.logger.name == "TestClass"
         # Проверяем, что оба логгера являются экземплярами logging.Logger
         assert isinstance(obj1.logger, logging.Logger)
         assert isinstance(obj2.logger, logging.Logger)
@@ -286,8 +251,8 @@ class TestLoggerMixin:
         parent = Parent()
         child = Child()
 
-        assert parent.logger.name == 'Parent'
-        assert child.logger.name == 'Child'
+        assert parent.logger.name == "Parent"
+        assert child.logger.name == "Child"
 
     def test_logger_mixin_with_multiple_inheritance(self):
         """Тест множественного наследования"""
@@ -303,8 +268,8 @@ class TestLoggerMixin:
 
         obj = Combined()
 
-        assert hasattr(obj, 'logger')
-        assert obj.logger.name == 'Combined'
+        assert hasattr(obj, "logger")
+        assert obj.logger.name == "Combined"
 
     def test_logger_mixin_logging_functionality(self):
         """Тест, что логгер действительно может логировать"""
@@ -315,7 +280,7 @@ class TestLoggerMixin:
 
         obj = TestClass()
 
-        with patch.object(obj.logger, 'info') as mock_info:
+        with patch.object(obj.logger, "info") as mock_info:
             obj.do_something()
             mock_info.assert_called_once_with("Test message")
 
@@ -332,11 +297,11 @@ class TestLoggerMixin:
 
         obj = TestClass()
 
-        with patch.object(obj.logger, 'debug') as mock_debug:
-            with patch.object(obj.logger, 'info') as mock_info:
-                with patch.object(obj.logger, 'warning') as mock_warning:
-                    with patch.object(obj.logger, 'error') as mock_error:
-                        with patch.object(obj.logger, 'critical') as mock_critical:
+        with patch.object(obj.logger, "debug") as mock_debug:
+            with patch.object(obj.logger, "info") as mock_info:
+                with patch.object(obj.logger, "warning") as mock_warning:
+                    with patch.object(obj.logger, "error") as mock_error:
+                        with patch.object(obj.logger, "critical") as mock_critical:
                             obj.log_all()
 
                             mock_debug.assert_called_once_with("Debug message")
@@ -352,32 +317,19 @@ class TestIntegration:
     def test_full_logging_workflow(self):
         """Тест полного workflow логирования"""
         with tempfile.TemporaryDirectory() as tmpdir:
-            log_file = Path(tmpdir) / 'test.log'
+            log_file = Path(tmpdir) / "test.log"
             config = {
-                'version': 1,
-                'formatters': {
-                    'test': {
-                        'format': '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-                    }
-                },
-                'handlers': {
-                    'file': {
-                        'class': 'logging.FileHandler',
-                        'filename': str(log_file),
-                        'formatter': 'test'
-                    }
-                },
-                'root': {
-                    'handlers': ['file'],
-                    'level': 'INFO'
-                }
+                "version": 1,
+                "formatters": {"test": {"format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s"}},
+                "handlers": {"file": {"class": "logging.FileHandler", "filename": str(log_file), "formatter": "test"}},
+                "root": {"handlers": ["file"], "level": "INFO"},
             }
 
             # Настраиваем логирование
             setup_logging(config)
 
             # Получаем логгер
-            logger = get_logger('test_app')
+            logger = get_logger("test_app")
 
             # Логируем сообщения
             logger.info("Test info message")
@@ -387,7 +339,7 @@ class TestIntegration:
             # Проверяем, что файл создан и содержит сообщения
             assert log_file.exists()
 
-            with open(log_file, 'r') as f:
+            with open(log_file, "r") as f:
                 content = f.read()
                 assert "Test info message" in content
                 assert "Test warning message" in content
@@ -405,8 +357,8 @@ class TestIntegration:
 
         processor = DataProcessor()
 
-        with patch.object(processor.logger, 'info') as mock_info:
-            with patch.object(processor.logger, 'debug') as mock_debug:
+        with patch.object(processor.logger, "info") as mock_info:
+            with patch.object(processor.logger, "debug") as mock_debug:
                 result = processor.process([1, 2, 3])
 
                 mock_info.assert_called_once_with("Processing 3 items")
@@ -425,11 +377,11 @@ class TestIntegration:
         a = ClassA()
         b = ClassB()
 
-        assert a.logger.name == 'ClassA'
-        assert b.logger.name == 'ClassB'
+        assert a.logger.name == "ClassA"
+        assert b.logger.name == "ClassB"
 
-        with patch.object(a.logger, 'info') as mock_a_info:
-            with patch.object(b.logger, 'info') as mock_b_info:
+        with patch.object(a.logger, "info") as mock_a_info:
+            with patch.object(b.logger, "info") as mock_b_info:
                 a.logger.info("A message")
                 b.logger.info("B message")
 
@@ -441,31 +393,24 @@ class TestIntegration:
         import time
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            log_file = Path(tmpdir) / 'rotating.log'
+            log_file = Path(tmpdir) / "rotating.log"
             config = {
-                'version': 1,
-                'formatters': {
-                    'test': {
-                        'format': '%(message)s'
+                "version": 1,
+                "formatters": {"test": {"format": "%(message)s"}},
+                "handlers": {
+                    "file": {
+                        "class": "logging.handlers.RotatingFileHandler",
+                        "filename": str(log_file),
+                        "maxBytes": 1000,  # 1KB для теста
+                        "backupCount": 2,
+                        "formatter": "test",
                     }
                 },
-                'handlers': {
-                    'file': {
-                        'class': 'logging.handlers.RotatingFileHandler',
-                        'filename': str(log_file),
-                        'maxBytes': 1000,  # 1KB для теста
-                        'backupCount': 2,
-                        'formatter': 'test'
-                    }
-                },
-                'root': {
-                    'handlers': ['file'],
-                    'level': 'INFO'
-                }
+                "root": {"handlers": ["file"], "level": "INFO"},
             }
 
             setup_logging(config)
-            logger = get_logger('test')
+            logger = get_logger("test")
 
             # Пишем много логов для вызова ротации
             for i in range(100):
@@ -495,8 +440,9 @@ class TestIntegration:
             # Проверяем, что файл лога имеет разумный размер (не слишком большой)
             file_size = log_file.stat().st_size
             max_expected_size = 2000  # Немного больше лимита для безопасности
-            assert file_size <= max_expected_size, \
-                f"Log file size {file_size} exceeds {max_expected_size}. Backup files: {len(backup_files)}"
+            assert (
+                file_size <= max_expected_size
+            ), f"Log file size {file_size} exceeds {max_expected_size}. Backup files: {len(backup_files)}"
 
             # Если есть файлы ротации, это хорошо
             if backup_files:
@@ -513,37 +459,30 @@ class TestIntegration:
         from pathlib import Path
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            log_file = Path(tmpdir) / 'test.log'
+            log_file = Path(tmpdir) / "test.log"
 
             # Сбрасываем настройки логирования
             for handler in logging.root.handlers[:]:
                 logging.root.removeHandler(handler)
 
             config = {
-                'version': 1,
-                'disable_existing_loggers': True,
-                'formatters': {
-                    'test': {
-                        'format': '%(levelname)s: %(message)s'
+                "version": 1,
+                "disable_existing_loggers": True,
+                "formatters": {"test": {"format": "%(levelname)s: %(message)s"}},
+                "handlers": {
+                    "file": {
+                        "class": "logging.FileHandler",
+                        "filename": str(log_file),
+                        "formatter": "test",
+                        "level": "ERROR",
                     }
                 },
-                'handlers': {
-                    'file': {
-                        'class': 'logging.FileHandler',
-                        'filename': str(log_file),
-                        'formatter': 'test',
-                        'level': 'ERROR'
-                    }
-                },
-                'root': {
-                    'handlers': ['file'],
-                    'level': 'ERROR'
-                }
+                "root": {"handlers": ["file"], "level": "ERROR"},
             }
 
             logging.config.dictConfig(config)
 
-            test_logger = logging.getLogger('test_config_test')
+            test_logger = logging.getLogger("test_config_test")
 
             # Логируем сообщения
             test_logger.info("This should not be logged")
@@ -557,7 +496,7 @@ class TestIntegration:
             # Проверяем содержимое файла
             assert log_file.exists()
 
-            with open(log_file, 'r') as f:
+            with open(log_file, "r") as f:
                 content = f.read()
                 # INFO сообщение не должно быть в файле
                 assert "This should not be logged" not in content
@@ -571,13 +510,13 @@ class TestIntegration:
             def risky_operation(self):
                 try:
                     raise ValueError("Test error")
-                except Exception as e:
+                except Exception:
                     self.logger.exception("An error occurred")
                     raise
 
         obj = ExceptionLogger()
 
-        with patch.object(obj.logger, 'exception') as mock_exception:
+        with patch.object(obj.logger, "exception") as mock_exception:
             with pytest.raises(ValueError):
                 obj.risky_operation()
 
@@ -585,14 +524,14 @@ class TestIntegration:
 
     def test_logger_hierarchy(self):
         """Тест иерархии логгеров"""
-        parent_logger = get_logger('parent')
-        child_logger = get_logger('parent.child')
+        parent_logger = get_logger("parent")
+        child_logger = get_logger("parent.child")
 
-        assert child_logger.name == 'parent.child'
+        assert child_logger.name == "parent.child"
         assert child_logger.parent == parent_logger
 
-        with patch.object(parent_logger, 'info') as mock_parent:
-            with patch.object(child_logger, 'info') as mock_child:
+        with patch.object(parent_logger, "info") as mock_parent:
+            with patch.object(child_logger, "info") as mock_child:
                 child_logger.info("Test")
 
                 # Должен вызываться только child_logger, если propagate=False

@@ -1,13 +1,12 @@
+import logging
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 import pandas as pd
-from typing import Dict, List, Any, Optional, Tuple
-from sklearn.ensemble import VotingRegressor, StackingRegressor
+from sklearn.ensemble import StackingRegressor, VotingRegressor
 from sklearn.linear_model import Ridge
-from sklearn.model_selection import cross_val_score
-import logging
 
-from .price_predictor import PricePredictor
-from ..config.settings import MODEL_CONFIG
+from src.models.price_predictor import PricePredictor
 
 logger = logging.getLogger(__name__)
 
@@ -36,16 +35,12 @@ class EnsemblePredictor(PricePredictor):
         """
         estimators = [(name, model) for name, model in models.items()]
 
-        self.ensemble_model = VotingRegressor(
-            estimators=estimators,
-            weights=weights
-        )
+        self.ensemble_model = VotingRegressor(estimators=estimators, weights=weights)
 
         logger.info(f"Создан ансамбль голосования с моделями {len(models)}")
         return self.ensemble_model
 
-    def create_stacking_ensemble(self, base_models: Dict[str, Any],
-                                 meta_model: Any = None):
+    def create_stacking_ensemble(self, base_models: Dict[str, Any], meta_model: Any = None):
         """
         Создание Stacking Ensemble
 
@@ -59,17 +54,12 @@ class EnsemblePredictor(PricePredictor):
 
         estimators = [(name, model) for name, model in base_models.items()]
 
-        self.ensemble_model = StackingRegressor(
-            estimators=estimators,
-            final_estimator=meta_model,
-            cv=5
-        )
+        self.ensemble_model = StackingRegressor(estimators=estimators, final_estimator=meta_model, cv=5)
 
         logger.info(f"Создан ансамбль стекинга с базовыми моделями {len(base_models)}")
         return self.ensemble_model
 
-    def train_ensemble(self, features_df: pd.DataFrame,
-                       ensemble_type: str = 'voting') -> Dict[str, Any]:
+    def train_ensemble(self, features_df: pd.DataFrame, ensemble_type: str = "voting") -> Dict[str, Any]:
         """
         Обучение ансамблевой модели
 
@@ -90,10 +80,9 @@ class EnsemblePredictor(PricePredictor):
             base_models = self._create_base_models()
 
             # Создание ансамбля
-            if ensemble_type == 'voting':
+            if ensemble_type == "voting":
                 self.ensemble_model = self.create_voting_ensemble(
-                    base_models,
-                    weights=[0.3, 0.3, 0.2, 0.2]  # Веса для RF, GB, XGB, LGB
+                    base_models, weights=[0.3, 0.3, 0.2, 0.2]  # Веса для RF, GB, XGB, LGB
                 )
             else:
                 self.ensemble_model = self.create_stacking_ensemble(base_models)
@@ -107,7 +96,7 @@ class EnsemblePredictor(PricePredictor):
 
             # Сохранение модели
             self.model = self.ensemble_model
-            self._save_model(f"{ensemble_type}_ensemble", metrics, features_df['date'].max())
+            self._save_model(f"{ensemble_type}_ensemble", metrics, features_df["date"].max())
 
             logger.info(f"Ансамблевая модель успешно обучена. Метрики: {metrics}")
 
@@ -123,23 +112,15 @@ class EnsemblePredictor(PricePredictor):
 
         :return:
         """
-        from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
-        from xgboost import XGBRegressor
         from lightgbm import LGBMRegressor
+        from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
+        from xgboost import XGBRegressor
 
         models = {
-            'rf': RandomForestRegressor(
-                n_estimators=100, max_depth=10, random_state=42, n_jobs=-1
-            ),
-            'gb': GradientBoostingRegressor(
-                n_estimators=100, learning_rate=0.1, max_depth=5, random_state=42
-            ),
-            'xgb': XGBRegressor(
-                n_estimators=100, learning_rate=0.1, max_depth=5, random_state=42
-            ),
-            'lgb': LGBMRegressor(
-                n_estimators=100, learning_rate=0.1, max_depth=5, random_state=42
-            )
+            "rf": RandomForestRegressor(n_estimators=100, max_depth=10, random_state=42, n_jobs=-1),
+            "gb": GradientBoostingRegressor(n_estimators=100, learning_rate=0.1, max_depth=5, random_state=42),
+            "xgb": XGBRegressor(n_estimators=100, learning_rate=0.1, max_depth=5, random_state=42),
+            "lgb": LGBMRegressor(n_estimators=100, learning_rate=0.1, max_depth=5, random_state=42),
         }
 
         return models
@@ -180,8 +161,8 @@ class EnsemblePredictor(PricePredictor):
             results[name] = model.predict(X)
 
         df = pd.DataFrame(results)
-        df['mean'] = df.mean(axis=1)
-        df['std'] = df.std(axis=1)
-        df['consensus'] = df['std'] < df['mean'].std()  # Высокая согласованность
+        df["mean"] = df.mean(axis=1)
+        df["std"] = df.std(axis=1)
+        df["consensus"] = df["std"] < df["mean"].std()  # Высокая согласованность
 
         return df

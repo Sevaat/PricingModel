@@ -1,16 +1,15 @@
-import smtplib
-import logging
-from typing import Dict, Any, Optional
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from datetime import datetime
 import json
+import logging
 import os
+import smtplib
+from datetime import datetime
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from typing import Dict, Optional
 
 import pandas as pd
-import requests
 
-from ..database.db_manager import DatabaseManager
+from src.database.db_manager import DatabaseManager
 
 logger = logging.getLogger(__name__)
 
@@ -35,18 +34,18 @@ class AlertSystem:
         :return:
         """
         return {
-            'email_enabled': os.getenv('ALERT_EMAIL_ENABLED', 'false').lower() == 'true',
-            'email_smtp': os.getenv('ALERT_SMTP_SERVER', 'smtp.gmail.com'),
-            'email_port': int(os.getenv('ALERT_SMTP_PORT', 587)),
-            'email_user': os.getenv('ALERT_EMAIL_USER', ''),
-            'email_password': os.getenv('ALERT_EMAIL_PASSWORD', ''),
-            'email_recipients': os.getenv('ALERT_EMAIL_RECIPIENTS', '').split(','),
-            'slack_enabled': os.getenv('ALERT_SLACK_ENABLED', 'false').lower() == 'true',
-            'slack_webhook': os.getenv('ALERT_SLACK_WEBHOOK', ''),
-            'console_enabled': True
+            "email_enabled": os.getenv("ALERT_EMAIL_ENABLED", "false").lower() == "true",
+            "email_smtp": os.getenv("ALERT_SMTP_SERVER", "smtp.gmail.com"),
+            "email_port": int(os.getenv("ALERT_SMTP_PORT", 587)),
+            "email_user": os.getenv("ALERT_EMAIL_USER", ""),
+            "email_password": os.getenv("ALERT_EMAIL_PASSWORD", ""),
+            "email_recipients": os.getenv("ALERT_EMAIL_RECIPIENTS", "").split(","),
+            "slack_enabled": os.getenv("ALERT_SLACK_ENABLED", "false").lower() == "true",
+            "slack_webhook": os.getenv("ALERT_SLACK_WEBHOOK", ""),
+            "console_enabled": True,
         }
 
-    def send_alert(self, title: str, message: str, severity: str = 'warning'):
+    def send_alert(self, title: str, message: str, severity: str = "warning"):
         """
         Отправка оповещения
 
@@ -56,22 +55,22 @@ class AlertSystem:
         :return:
         """
         alert_data = {
-            'title': title,
-            'message': message,
-            'severity': severity,
-            'timestamp': datetime.now().isoformat()
+            "title": title,
+            "message": message,
+            "severity": severity,
+            "timestamp": datetime.now().isoformat(),
         }
 
         # Логирование в консоль
-        if self.config['console_enabled']:
+        if self.config["console_enabled"]:
             self._log_alert(alert_data)
 
         # Отправка email
-        if self.config['email_enabled']:
+        if self.config["email_enabled"]:
             self._send_email_alert(alert_data)
 
         # Отправка в Slack
-        if self.config['slack_enabled']:
+        if self.config["slack_enabled"]:
             self._send_slack_alert(alert_data)
 
         # Сохранение в базу данных
@@ -86,7 +85,7 @@ class AlertSystem:
 
         :return:
         """
-        self.send_alert(title, message, severity='info')
+        self.send_alert(title, message, severity="info")
 
     def send_warning(self, title: str, message: str):
         """
@@ -97,7 +96,7 @@ class AlertSystem:
 
         :return:
         """
-        self.send_alert(title, message, severity='warning')
+        self.send_alert(title, message, severity="warning")
 
     def send_error(self, title: str, message: str):
         """
@@ -108,7 +107,7 @@ class AlertSystem:
 
         :return:
         """
-        self.send_alert(title, message, severity='error')
+        self.send_alert(title, message, severity="error")
 
     def send_critical(self, title: str, message: str):
         """
@@ -119,7 +118,7 @@ class AlertSystem:
 
         :return:
         """
-        self.send_alert(title, message, severity='critical')
+        self.send_alert(title, message, severity="critical")
 
     def _log_alert(self, alert_data: Dict):
         """
@@ -129,21 +128,18 @@ class AlertSystem:
 
         :return:
         """
-        severity_emoji = {
-            'info': 'ℹ️',
-            'warning': '⚠️',
-            'error': '❌',
-            'critical': '🚨'
-        }
+        severity_emoji = {"info": "ℹ️", "warning": "⚠️", "error": "❌", "critical": "🚨"}
 
-        emoji = severity_emoji.get(alert_data['severity'], '📢')
-        log_msg = f"{emoji} ВНИМАНИЕ [{alert_data['severity'].upper()}]: {alert_data['title']} - {alert_data['message']}"
+        emoji = severity_emoji.get(alert_data["severity"], "📢")
+        log_msg = (
+            f"{emoji} ВНИМАНИЕ [{alert_data['severity'].upper()}]: {alert_data['title']} - {alert_data['message']}"
+        )
 
-        if alert_data['severity'] == 'critical':
+        if alert_data["severity"] == "critical":
             logger.critical(log_msg)
-        elif alert_data['severity'] == 'error':
+        elif alert_data["severity"] == "error":
             logger.error(log_msg)
-        elif alert_data['severity'] == 'warning':
+        elif alert_data["severity"] == "warning":
             logger.warning(log_msg)
         else:
             logger.info(log_msg)
@@ -158,9 +154,9 @@ class AlertSystem:
         """
         try:
             msg = MIMEMultipart()
-            msg['From'] = self.config['email_user']
-            msg['To'] = ', '.join(self.config['email_recipients'])
-            msg['Subject'] = f"[{alert_data['severity'].upper()}] {alert_data['title']}"
+            msg["From"] = self.config["email_user"]
+            msg["To"] = ", ".join(self.config["email_recipients"])
+            msg["Subject"] = f"[{alert_data['severity'].upper()}] {alert_data['title']}"
 
             body = f"""
             <html>
@@ -174,11 +170,11 @@ class AlertSystem:
             </html>
             """
 
-            msg.attach(MIMEText(body, 'html'))
+            msg.attach(MIMEText(body, "html"))
 
-            server = smtplib.SMTP(self.config['email_smtp'], self.config['email_port'])
+            server = smtplib.SMTP(self.config["email_smtp"], self.config["email_port"])
             server.starttls()
-            server.login(self.config['email_user'], self.config['email_password'])
+            server.login(self.config["email_user"], self.config["email_password"])
             server.send_message(msg)
             server.quit()
 
@@ -198,31 +194,24 @@ class AlertSystem:
         try:
             import requests
 
-            color_map = {
-                'info': '#36a64f',
-                'warning': '#ffa500',
-                'error': '#ff0000',
-                'critical': '#8b0000'
-            }
+            color_map = {"info": "#36a64f", "warning": "#ffa500", "error": "#ff0000", "critical": "#8b0000"}
 
             payload = {
-                'attachments': [{
-                    'color': color_map.get(alert_data['severity'], '#cccccc'),
-                    'title': alert_data['title'],
-                    'text': alert_data['message'],
-                    'fields': [
-                        {'title': 'Severity', 'value': alert_data['severity'], 'short': True},
-                        {'title': 'Time', 'value': alert_data['timestamp'], 'short': True}
-                    ],
-                    'ts': datetime.now().timestamp()
-                }]
+                "attachments": [
+                    {
+                        "color": color_map.get(alert_data["severity"], "#cccccc"),
+                        "title": alert_data["title"],
+                        "text": alert_data["message"],
+                        "fields": [
+                            {"title": "Severity", "value": alert_data["severity"], "short": True},
+                            {"title": "Time", "value": alert_data["timestamp"], "short": True},
+                        ],
+                        "ts": datetime.now().timestamp(),
+                    }
+                ]
             }
 
-            response = requests.post(
-                self.config['slack_webhook'],
-                json=payload,
-                timeout=5
-            )
+            response = requests.post(self.config["slack_webhook"], json=payload, timeout=5)
 
             if response.status_code == 200:
                 logger.info(f"Уведомление в Slack отправлено: {alert_data['title']}")
@@ -263,15 +252,13 @@ class AlertSystem:
 
             self.db_manager.execute_update(
                 insert_sql,
-                (alert_data['title'], alert_data['message'],
-                 alert_data['severity'], json.dumps(alert_data))
+                (alert_data["title"], alert_data["message"], alert_data["severity"], json.dumps(alert_data)),
             )
 
         except Exception as e:
             logger.error(f"Не удалось сохранить оповещение в базу данных: {e}")
 
-    def get_recent_alerts(self, days_back: int = 7,
-                          severity: Optional[str] = None) -> pd.DataFrame:
+    def get_recent_alerts(self, days_back: int = 7, severity: Optional[str] = None) -> pd.DataFrame:
         """
         Получение последних оповещений
 
