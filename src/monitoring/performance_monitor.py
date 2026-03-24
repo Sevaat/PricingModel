@@ -43,20 +43,23 @@ class PerformanceMonitor:
             return
 
         # Объединение прогнозов с фактическими значениями
+        # Переименовываем колонку actual_price в actual_price для ясности
+        actual_df = actual_df.rename(columns={'actual_price': 'actual_price_value'})
+
         merged = predictions_df.merge(
             actual_df,
             on=['company', 'product', 'date'],
             how='left'
         )
 
-        # Расчет метрик
-        valid_predictions = merged.dropna(subset=['actual_price'])
+        # Расчет метрик - используем переименованную колонку
+        valid_predictions = merged.dropna(subset=['actual_price_value'])
 
         if len(valid_predictions) > 0:
             metrics = {
-                'mae': np.mean(np.abs(valid_predictions['predicted_price'] - valid_predictions['actual_price'])),
-                'mape': np.mean(np.abs((valid_predictions['predicted_price'] - valid_predictions['actual_price'])
-                                       / valid_predictions['actual_price'])) * 100,
+                'mae': np.mean(np.abs(valid_predictions['predicted_price'] - valid_predictions['actual_price_value'])),
+                'mape': np.mean(np.abs((valid_predictions['predicted_price'] - valid_predictions['actual_price_value'])
+                                       / valid_predictions['actual_price_value'])) * 100,
                 'predictions_count': len(valid_predictions)
             }
 
@@ -75,7 +78,7 @@ class PerformanceMonitor:
             # Проверка порогов
             if metrics['mape'] > MONITORING_CONFIG['mape_threshold']:
                 logger.warning(f"MAPE {metrics['mape']:.2f}% превышает пороговое значение \
-{MONITORING_CONFIG['mape_threshold']}%")
+    {MONITORING_CONFIG['mape_threshold']}%")
                 self._trigger_alert(model_id, metrics)
 
             logger.info(f"Зафиксированы метрики: {metrics}")

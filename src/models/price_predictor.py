@@ -3,7 +3,7 @@ import numpy as np
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-import joblib
+import pickle
 import json
 from typing import Optional, Dict, Any, Tuple
 import logging
@@ -30,16 +30,23 @@ class PricePredictor:
         self.label_encoders = {}
         self.feature_columns = None
 
-    def prepare_data(self, df: pd.DataFrame) -> Tuple[np.ndarray, pd.Series, list]:
+    def prepare_data(self, df: pd.DataFrame, for_prediction: bool = False) -> Tuple[
+        np.ndarray, Optional[pd.Series], list]:
         """
-        Подготовка данных для обучения
+        Подготовка данных для обучения или прогнозирования
 
         :param df: DataFrame с признаками
+        :param for_prediction: если True, не ожидаем наличия target_price
 
-        :return: X: матрица признаков; y: целевая переменная; feature_cols: список колонок признаков
+        :return: X: матрица признаков; y: целевая переменная (None для прогноза); feature_cols: список колонок признаков
         """
         # Определение колонок признаков
-        exclude_cols = ['date', 'company', 'product', 'target_price', 'id', 'created_at']
+        exclude_cols = ['date', 'company', 'product', 'id', 'created_at']
+
+        # Добавляем target_price в исключения только если это не прогноз
+        if not for_prediction:
+            exclude_cols.append('target_price')
+
         feature_cols = [col for col in df.columns if col not in exclude_cols]
 
         # Кодирование категориальных признаков
@@ -47,21 +54,62 @@ class PricePredictor:
         for col in categorical_cols:
             if col in df.columns:
                 if col not in self.label_encoders:
+                    # Для обучения: создаем новый encoder
                     self.label_encoders[col] = LabelEncoder()
                     df[f'{col}_encoded'] = self.label_encoders[col].fit_transform(df[col].astype(str))
+                    # Добавляем закодированную колонку в список признаков
+                    if f'{col}_encoded' not in feature_cols:
+                        feature_cols.append(f'{col}_encoded')
                 else:
-                    df[f'{col}_encoded'] = self.label_encoders[col].transform(df[col].astype(str))
-                feature_cols.append(f'{col}_encoded')
+                    # Для прогнозирования: используем существующий encoder
+                    try:
+                        df[f'{col}_encoded'] = self.label_encoders[col].transform(df[col].astype(str))
+                        if f'{col}_encoded' not in feature_cols:
+                            feature_cols.append(f'{col}_encoded')
+                    except ValueError as e:
+                        # Если встречаем неизвестную категорию, заменяем на -1
+                        logger.warning(f"Неизвестная категория в {col}: {e}")
+                        df[f'{col}_encoded'] = -1
+                        if f'{col}_encoded' not in feature_cols:
+                            feature_cols.append(f'{col}_encoded')
+
+                # Удаляем исходную категориальную колонку из признаков
                 if col in feature_cols:
                     feature_cols.remove(col)
 
-        X = df[feature_cols].fillna(0)
-        y = df['target_price']
+        # Для прогнозирования используем сохраненный порядок колонок
+        if for_prediction and self.feature_columns is not None:
+            # Проверяем, что все необходимые колонки присутствуют
+            missing_cols = set(self.feature_columns) - set(df.columns)
+            if missing_cols:
+                # Добавляем недостающие колонки с нулями
+                for col in missing_cols:
+                    df[col] = 0
+                    logger.warning(f"Добавлена недостающая колонка {col} со значением 0")
+
+            # Используем сохраненный порядок колонок
+            feature_cols = self.feature_columns
+            X = df[feature_cols].fillna(0)
+        else:
+            X = df[feature_cols].fillna(0)
+
+        # Получаем целевую переменную только если не прогноз
+        y = None
+        if not for_prediction and 'target_price' in df.columns:
+            y = df['target_price']
 
         # Масштабирование
-        X_scaled = self.scaler.fit_transform(X)
+        if for_prediction:
+            # Проверяем, что scaler обучен
+            if not hasattr(self.scaler, 'mean_'):
+                logger.error("Scaler не обучен! Загрузите модель перед прогнозированием.")
+                raise ValueError("Scaler not fitted. Please load model first.")
+            X_scaled = self.scaler.transform(X)
+        else:
+            X_scaled = self.scaler.fit_transform(X)
+            # Сохраняем порядок колонок после обучения
+            self.feature_columns = feature_cols
 
-        self.feature_columns = feature_cols
         return X_scaled, y, feature_cols
 
     def train(self, features_df: pd.DataFrame, model_type: str = 'random_forest') -> Dict[str, Any]:
@@ -74,8 +122,11 @@ class PricePredictor:
         :return: метрики обученной модели
         """
         try:
-            # Подготовка данных
-            X, y, feature_cols = self.prepare_data(features_df)
+            # Подготовка данных (for_prediction=False по умолчанию)
+            X, y, feature_cols = self.prepare_data(features_df, for_prediction=False)
+
+            if y is None:
+                raise ValueError("Для обучения необходима колонка target_price")
 
             # Разделение на train/test
             split_idx = int(len(X) * 0.8)
@@ -151,22 +202,22 @@ class PricePredictor:
 
     def _save_model(self, model_type: str, metrics: Dict[str, Any], training_end_date):
         """
-        Сохранение модели в базу данных
+        Сохранение модели в базу данных вместе со всеми компонентами
 
         :param model_type:
         :param metrics:
         :param training_end_date:
         :return:
         """
-        model_blob = joblib.dumps(self.model)
-
-        # Сохранение энкодеров и скейлера
+        # Сохраняем модель и все компоненты вместе
         model_components = {
+            'model': self.model,
+            'scaler': self.scaler,
             'label_encoders': {k: v.classes_.tolist() for k, v in self.label_encoders.items()},
-            'scaler_mean': self.scaler.mean_.tolist(),
-            'scaler_scale': self.scaler.scale_.tolist(),
             'feature_columns': self.feature_columns
         }
+
+        model_blob = pickle.dumps(model_components)
 
         query = """
         INSERT INTO models (model_name, model_type, model_parameters, model_metrics, 
@@ -199,11 +250,7 @@ class PricePredictor:
 
     def load_model(self, model_id: Optional[int] = None):
         """
-        Загрузка модели из базы данных
-
-        :param model_id:
-
-        :return:
+        Загрузка модели из базы данных вместе со всеми компонентами
         """
         if model_id:
             query = "SELECT model_blob FROM models WHERE id = %s"
@@ -219,7 +266,36 @@ class PricePredictor:
         result = self.db_manager.execute_query(query, params)
 
         if not result.empty:
-            self.model = joblib.loads(result.iloc[0, 0])
+            model_components = pickle.loads(result.iloc[0, 0])
+
+            # Проверяем тип загруженного объекта
+            if isinstance(model_components, dict) and 'model' in model_components:
+                # Новая версия: словарь с компонентами
+                self.model = model_components['model']
+                self.scaler = model_components.get('scaler', StandardScaler())
+                self.feature_columns = model_components.get('feature_columns')
+
+                # Проверяем, что scaler обучен (имеет атрибут mean_)
+                if hasattr(self.scaler, 'mean_'):
+                    logger.info("Scaler загружен и обучен")
+                else:
+                    logger.warning("Scaler загружен, но не обучен")
+
+                # Восстанавливаем label_encoders
+                if 'label_encoders' in model_components:
+                    for col, classes in model_components['label_encoders'].items():
+                        self.label_encoders[col] = LabelEncoder()
+                        self.label_encoders[col].classes_ = np.array(classes)
+            else:
+                # Старая версия: только модель
+                self.model = model_components
+                # Сохраняем существующий scaler и encoders
+                if not hasattr(self.scaler, 'mean_'):
+                    self.scaler = StandardScaler()
+                if not self.label_encoders:
+                    self.label_encoders = {}
+                logger.warning("Загружена модель в старом формате")
+
             logger.info("Модель успешно загружена")
             return True
         else:
@@ -238,7 +314,8 @@ class PricePredictor:
             if not self.load_model():
                 raise ValueError("Модель для прогнозирования отсутствует")
 
-        X, _, _ = self.prepare_data(features_df)
+        # Подготовка данных для прогнозирования (for_prediction=True)
+        X, _, _ = self.prepare_data(features_df, for_prediction=True)
         predictions = self.model.predict(X)
 
         return predictions

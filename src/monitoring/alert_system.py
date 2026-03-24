@@ -8,6 +8,7 @@ import json
 import os
 
 import pandas as pd
+import requests
 
 from ..database.db_manager import DatabaseManager
 

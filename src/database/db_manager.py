@@ -59,20 +59,16 @@ class DatabaseManager:
     def execute_query(self, query: str, params: tuple = None) -> Optional[pd.DataFrame]:
         """
         Выполнение SQL запроса и возврат результата как DataFrame
-
-        :param query:
-        :param params:
-
-        :return: результат как DataFrame
         """
         try:
             with self.get_connection() as conn:
                 if params:
-                    return pd.read_sql(query, conn, params=params)
+                    return pd.read_sql_query(query, conn, params=params)
                 else:
-                    return pd.read_sql(query, conn)
+                    return pd.read_sql_query(query, conn)
         except Exception as e:
             logger.error(f"Выполнение запроса завершилось с ошибкой: {e}")
+            logger.error(f"Запрос: {query}")
             raise
 
     def execute_update(self, query: str, params: tuple = None) -> int:
@@ -113,7 +109,7 @@ class DatabaseManager:
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
-        -- Таблица для признаков
+        -- Таблица для признаков (расширенная версия)
         CREATE TABLE IF NOT EXISTS features (
             id SERIAL PRIMARY KEY,
             date DATE NOT NULL,
@@ -122,9 +118,21 @@ class DatabaseManager:
             avg_price DECIMAL(10, 2),
             total_sales INTEGER,
             avg_add_cost DECIMAL(10, 2),
+            records_count INTEGER,
+            price_volatility DECIMAL(10, 4),
+            min_price DECIMAL(10, 2),
+            max_price DECIMAL(10, 2),
+            median_price DECIMAL(10, 2),
+            price_range DECIMAL(10, 2),
+            price_variation_coef DECIMAL(10, 4),
+            price_to_median_ratio DECIMAL(10, 4),
+            price_per_sale DECIMAL(10, 4),
+            cost_efficiency DECIMAL(10, 4),
+            sales_value DECIMAL(15, 2),
+            company_sales_share DECIMAL(10, 6),
+            product_sales_share DECIMAL(10, 6),
             avg_price_7d DECIMAL(10, 2),
             avg_price_30d DECIMAL(10, 2),
-            price_volatility DECIMAL(10, 4),
             sales_momentum DECIMAL(10, 4),
             price_to_cost_ratio DECIMAL(10, 4),
             price_lag_1d DECIMAL(10, 2),
@@ -135,6 +143,20 @@ class DatabaseManager:
             quarter INTEGER,
             week_of_year INTEGER,
             is_quarter_end INTEGER,
+            is_month_end INTEGER,
+            is_weekend INTEGER,
+            day_of_week_sin DECIMAL(10, 8),
+            day_of_week_cos DECIMAL(10, 8),
+            month_sin DECIMAL(10, 8),
+            month_cos DECIMAL(10, 8),
+            price_change_rate DECIMAL(10, 4),
+            price_momentum DECIMAL(10, 4),
+            sales_ma_7d DECIMAL(15, 2),
+            sales_ma_14d DECIMAL(15, 2),
+            sales_ma_30d DECIMAL(15, 2),
+            price_std_7d DECIMAL(10, 4),
+            price_std_14d DECIMAL(10, 4),
+            price_std_30d DECIMAL(10, 4),
             target_price DECIMAL(10, 2),
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
@@ -184,11 +206,23 @@ class DatabaseManager:
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
+        -- Таблица для алертов
+        CREATE TABLE IF NOT EXISTS alerts (
+            id SERIAL PRIMARY KEY,
+            title VARCHAR(255),
+            message TEXT,
+            severity VARCHAR(50),
+            alert_data JSONB,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
         -- Индексы для оптимизации
         CREATE INDEX IF NOT EXISTS idx_raw_data_date ON raw_data(record_date);
         CREATE INDEX IF NOT EXISTS idx_raw_data_company_product ON raw_data(company, product);
         CREATE INDEX IF NOT EXISTS idx_features_date ON features(date);
+        CREATE INDEX IF NOT EXISTS idx_features_company_product ON features(company, product);
         CREATE INDEX IF NOT EXISTS idx_predictions_date ON predictions(prediction_date);
+        CREATE INDEX IF NOT EXISTS idx_predictions_model ON predictions(model_id);
         """
 
         with self.get_connection() as conn:
@@ -208,7 +242,7 @@ class DatabaseManager:
         """
         try:
             df.to_sql(table_name, self.engine, if_exists=if_exists, index=False)
-            logger.info(f"Saved {len(df)} rows to {table_name}")
+            logger.info(f"Сохранено {len(df)} строк для {table_name}")
         except Exception as e:
             logger.error(f"Не удалось сохранить датафрейм в {table_name}: {e}")
             raise

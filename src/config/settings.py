@@ -19,7 +19,7 @@ for dir_path in [DATA_DIR, RAW_DATA_DIR, PROCESSED_DATA_DIR, MODELS_DIR, LOGS_DI
 
 # ключи подключения к БД
 DB_CONFIG = {
-    "dbname": os.getenv("DB_NAME"),
+    "database": os.getenv("DB_NAME"),
     "user": os.getenv("DB_USERNAME"),
     "password": os.getenv("DB_PASSWORD"),
     "host": os.getenv("DB_HOST"),
@@ -98,4 +98,13 @@ MONITORING_CONFIG = {
     'mape_threshold': 10.0,       # Максимальная MAPE в %
     'drift_check_interval_hours': 24,
     'performance_lookback_days': 30
+}
+
+# Параметры прогнозирования
+PREDICTION_CONFIG = {
+    'prediction_days_ahead': 7,  # Количество дней для прогноза по умолчанию
+    'confidence_level': 0.9,      # Уровень доверия для интервалов
+    'min_historical_days': 30,    # Минимальное количество дней истории для прогноза
+    'save_predictions': True,      # Сохранять прогнозы в БД
+    'max_predictions_per_run': 1000  # Максимальное количество прогнозов за один запуск
 }

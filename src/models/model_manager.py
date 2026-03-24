@@ -38,7 +38,14 @@ class ModelManager:
         result = self.db_manager.execute_query(query)
 
         if not result.empty:
-            return result.iloc[0].to_dict()
+            model = result.iloc[0].to_dict()
+            # Парсим model_metrics из JSON строки в словарь
+            if 'model_metrics' in model and isinstance(model['model_metrics'], str):
+                try:
+                    model['model_metrics'] = json.loads(model['model_metrics'])
+                except json.JSONDecodeError:
+                    logger.warning(f"Не удалось распарсить model_metrics: {model['model_metrics']}")
+            return model
 
         return None
 

@@ -140,7 +140,11 @@ def create_time_features(date_series: pd.Series) -> pd.DataFrame:
 
     :return: DataFrame с временными признаками
     """
-    dates = pd.to_datetime(date_series)
+    # Преобразуем в Series, если передан DatetimeIndex
+    if isinstance(date_series, (pd.DatetimeIndex, pd.Index)):
+        dates = pd.Series(date_series)
+    else:
+        dates = pd.to_datetime(date_series)
 
     return pd.DataFrame({
         'day_of_week': dates.dt.dayofweek,

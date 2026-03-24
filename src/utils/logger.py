@@ -1,4 +1,5 @@
 import logging
+import logging.config
 import sys
 from pathlib import Path
 from typing import Optional, Dict, Any
@@ -47,13 +48,15 @@ def setup_logging(config: Optional[Dict[str, Any]] = None):
             }
         }
 
-    # Создание директории для логов
-    log_file = config.get('handlers', {}).get('file', {}).get('filename', 'logs/app.log')
-    log_dir = Path(log_file).parent
-    log_dir.mkdir(parents=True, exist_ok=True)
+    # Создание директории для логов только если есть файловый обработчик
+    handlers = config.get('handlers', {})
+    if 'file' in handlers:
+        log_file = handlers['file'].get('filename', 'logs/app.log')
+        log_dir = Path(log_file).parent
+        log_dir.mkdir(parents=True, exist_ok=True)
 
     # Применение конфигурации
-    logging.config.dictConfig(config)
+    logging.config.dictConfig(config)  # Теперь работает, так как импортирован logging.config
 
 
 def get_logger(name: str) -> logging.Logger:

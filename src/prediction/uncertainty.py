@@ -40,22 +40,28 @@ class UncertaintyEstimator:
         """
         if self.residuals is None:
             # Если нет остатков, используем эвристику: 10% от прогноза
-            margin = predictions * 0.1
-            return predictions - margin, predictions + margin
+            margin = np.abs(predictions) * 0.1  # Используем абсолютное значение
+            lower = predictions - margin
+            upper = predictions + margin
+        else:
+            # Z-оценка для заданного уровня доверия
+            z_score = stats.norm.ppf((1 + confidence_level) / 2)
 
-        # Z-оценка для заданного уровня доверия
-        z_score = stats.norm.ppf((1 + confidence_level) / 2)
+            # Доверительный интервал на основе остатков
+            margin = z_score * self.residual_std
 
-        # Доверительный интервал на основе остатков
-        margin = z_score * self.residual_std
+            lower = predictions + self.residual_mean - margin
+            upper = predictions + self.residual_mean + margin
 
-        lower_bound = predictions + self.residual_mean - margin
-        upper_bound = predictions + self.residual_mean + margin
+        # Гарантируем, что lower <= upper
+        # Swap если lower > upper
+        swap_mask = lower > upper
+        lower[swap_mask], upper[swap_mask] = upper[swap_mask], lower[swap_mask]
 
-        # Гарантируем, что цены не отрицательные
-        lower_bound = np.maximum(lower_bound, 0)
+        # Гарантируем, что цены не отрицательные (но только если нужно)
+        # lower_bound = np.maximum(lower_bound, 0)  # Раскомментировать если нужно
 
-        return lower_bound, upper_bound
+        return lower, upper
 
     def bootstrap_interval(self, predictions: np.ndarray,
                            bootstrap_samples: int = 1000,
@@ -137,17 +143,23 @@ class UncertaintyEstimator:
         :return: словарь с различными метриками неопределенности
         """
         # Различные методы оценки
-        interval_1, interval_2 = self.get_prediction_interval(predictions)
-        interval_bootstrap, _ = self.bootstrap_interval(predictions)
+        lower, upper = self.get_prediction_interval(predictions)
+        lower_bootstrap, upper_bootstrap = self.bootstrap_interval(predictions)
         variance = self.calculate_prediction_variance(features, model)
 
-        # Расчет относительной неопределенности
-        relative_uncertainty = (interval_2 - interval_1) / predictions * 100
+        # Расчет относительной неопределенности - используем абсолютную ширину
+        # Ширина интервала всегда положительна
+        interval_width = np.abs(upper - lower)
+        # Используем абсолютное значение прогнозов для избежания деления на отрицательные числа
+        abs_predictions = np.abs(predictions)
+        # Для нулевых прогнозов используем эвристику
+        denominator = np.where(abs_predictions < 1e-10, 1.0, abs_predictions)
+        relative_uncertainty = (interval_width / denominator) * 100
 
         return {
-            'lower_bound': interval_1,
-            'upper_bound': interval_2,
-            'bootstrap_lower': interval_bootstrap,
+            'lower_bound': lower,
+            'upper_bound': upper,
+            'bootstrap_lower': lower_bootstrap,
             'prediction_variance': variance,
             'relative_uncertainty_pct': relative_uncertainty,
             'high_uncertainty_mask': relative_uncertainty > 20  # >20% неопределенности
