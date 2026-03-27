@@ -14,7 +14,7 @@ from src.utils.logger import setup_logging
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
-def main():
+def run_prediction():
     parser = argparse.ArgumentParser(description="Make price predictions")
     parser.add_argument(
         "--days", type=int, default=PREDICTION_CONFIG["prediction_days_ahead"], help="Number of days to predict ahead"
@@ -127,4 +127,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_prediction()

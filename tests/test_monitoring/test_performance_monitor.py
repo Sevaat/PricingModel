@@ -360,7 +360,7 @@ class TestPerformanceMonitor:
 
         mock_db_manager.execute_query.return_value = summary_df
 
-        result = monitor.get_model_performance_summary(days_back=30)
+        monitor.get_model_performance_summary(days_back=30)
 
         # Обе модели могут быть возвращены из мока, но в реальном запросе
         # старая модель была бы исключена из-за WHERE условия

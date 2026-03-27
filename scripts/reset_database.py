@@ -36,12 +36,12 @@ def reset_database():
         """
 
         db_manager.execute_update(drop_tables_sql)
-        print("✓ Старые таблицы удалены")
+        print("Старые таблицы удалены")
 
         # Создаем новые таблицы
         print("\nСоздание новых таблиц...")
         db_manager.create_tables()
-        print("✓ Новые таблицы созданы")
+        print("Новые таблицы созданы")
 
         print("\n" + "=" * 60)
         print("База данных успешно сброшена!")

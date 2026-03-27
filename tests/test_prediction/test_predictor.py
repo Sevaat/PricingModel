@@ -434,7 +434,7 @@ class TestPredictionEngine:
 
         mock_db_manager.execute_query.return_value = history_df
 
-        result = engine.get_prediction_history(days_back=7)
+        engine.get_prediction_history(days_back=7)
 
         # Проверяем, что запрос содержит правильный интервал
         call_args = mock_db_manager.execute_query.call_args[0][0]

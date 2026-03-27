@@ -10,7 +10,7 @@ from src.utils.logger import setup_logging
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
-def main():
+def run_training():
     parser = argparse.ArgumentParser(description="Train price prediction model")
     parser.add_argument("--csv", type=str, help="Path to CSV file (optional)")
     parser.add_argument(
@@ -54,4 +54,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_training()

@@ -9,7 +9,7 @@ from src.utils.logger import setup_logging
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
-def main():
+def init_database():
     """
     Инициализация базы данных
 
@@ -31,4 +31,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    init_database()
